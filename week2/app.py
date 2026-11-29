@@ -28,6 +28,7 @@ from week2.capacity import Busy, CapacityUnavailable, MAX_WAITING, QueuedReview,
 from week2.capacity_chat import CapacityChat
 from week2 import recovery_view
 from week2.owner_audit import OwnerAuditStore
+from week2.presence import principal_from_request
 from week2.guardrail_activity import (SessionActivity, admission_event, record_activity,
                                      clear_activity, recovery_stages, CSS as GUARDRAIL_CSS)
 from week2.presentation import freeze_window_summary, review_summary
@@ -159,11 +160,11 @@ def callback_id(request, operation):
 
 
 def ui_reply(message, history, mode, session_id, *, memory_store=None, transport="browser",
-             telemetry_store=None, request_id=None):
+             telemetry_store=None, request_id=None, dry_run_owner=False):
     if telemetry_store is None:
         telemetry_store = local_telemetry(memory_store)
     answer, trace = respond(message, history, mode, session_id=session_id, memory_store=memory_store, caches=HOST_CACHES,
-        telemetry_store=telemetry_store, transport=transport, request_id=request_id)
+        telemetry_store=telemetry_store, transport=transport, request_id=request_id, dry_run_owner=dry_run_owner)
     turn = 1 + sum(1 for item in (history or []) if isinstance(item, dict) and item.get("role") == "user")
     question = message if trace.get("status") != "unavailable" and isinstance(message, str) and 0 < len(message) <= 4000 else "Input withheld"
     review_mode = mode if mode in ("Local evidence only", "Groq assessment") else "Unavailable"
@@ -238,7 +239,7 @@ def protected_reply(history, mode, session_id, *, transport="browser"):
 
 
 def guarded_ui_reply(message, history, mode, session_id, *, gate, client, memory_store=None, transport="browser",
-                     telemetry_store=None, request_id=None):
+                     telemetry_store=None, request_id=None, dry_run_owner=False):
     admission = gate.admit(message, client)
     if admission["blocked"]:
         result = protected_reply(history, mode, session_id,transport=transport)
@@ -249,7 +250,7 @@ def guarded_ui_reply(message, history, mode, session_id, *, gate, client, memory
             result = answer, result[1], result[2]
     else:
         result = ui_reply(message, history, mode, session_id, memory_store=memory_store, transport=transport,
-                      telemetry_store=telemetry_store, request_id=request_id)
+                      telemetry_store=telemetry_store, request_id=request_id, dry_run_owner=dry_run_owner)
     if result[2]["status"] == "out_of_scope":
         if not gate.record_out_of_scope(message, client, admission["verdict"]):
             result = protected_reply(history, mode, session_id,transport=transport)
@@ -315,9 +316,14 @@ def build_app(*, memory_store=None, abuse_gate=None, identity_resolver=None, mem
     @metered("chat")
     def reply(message, history, mode, session_id, traces, request: gr.Request, activity=None):
         client = identity(request)
+        try:
+            dry_run_owner = principal_from_request(request).is_owner
+        except ValueError:
+            dry_run_owner = False
         memory = memory_resolver(client) if memory_resolver is not None else store
         answer, _, trace = guarded_ui_reply(message, history, mode, session_id, gate=gate, client=client,
-                                           memory_store=memory, telemetry_store=telemetry_store, request_id=callback_id(request, "chat"))
+                                           memory_store=memory, telemetry_store=telemetry_store, request_id=callback_id(request, "chat"),
+                                           dry_run_owner=dry_run_owner)
         updated = retain_trace(traces, trace)
         display, poll = langsmith_view(trace["turn"], updated)
         choices = gr.update(choices=trace_choices(updated), value=trace["turn"], interactive=True)

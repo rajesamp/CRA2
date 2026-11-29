@@ -47,6 +47,19 @@ Whole trace navigation questions such as **Where is the LangSmith tab?** have a
 bounded benign contract because the existing semantic classifier otherwise
 flags them. This does not admit appended actions or change classifier training.
 
+## Read-only checkout dry run
+
+In the IAP-protected chat, the signed-in owner can enter either of these prompts.
+
+- `Dry run changing the payment deadline from 400s to 40ms.`
+- `Dry run changing the cache expiry from 400s to 40ms.`
+
+CRA2 reads the matching call in the bundled [synthetic checkout source](fixtures/checkout_calls.py)
+and checks its starting value. Both durations shrink by 99.99%. Only a shorter payment
+deadline qualifies for the historical CX-101 comparison. The cache preview points to
+the expiry call and asks about cache misses and backing-service load. Each preview uses
+static source evidence. Effective production settings and timings remain unknown.
+
 ## Private out-of-scope collection and abuse cooldown
 
 CRA2 screens chat and recovery requests locally. Its BGE classifier uses 82
