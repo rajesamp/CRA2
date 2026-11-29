@@ -36,30 +36,39 @@ def display(value):
     return format(value.normalize(), ",f")
 
 
-def call_site(target):
+def timing_argument(tree, target):
+    """Return the unique registered call and literal value without executing source."""
     _, function, method, keyword = TARGETS[target]
-    source = SOURCE.read_text(encoding="utf-8")
-    matches = []
-    for definition in ast.parse(source).body:
-        if not isinstance(definition, ast.FunctionDef) or definition.name != function:
-            continue
-        for statement in definition.body:
-            if not isinstance(statement, (ast.Return, ast.Expr)):
-                continue
-            call = statement.value
-            if not isinstance(call, ast.Call) or ast.unparse(call.func) != method:
-                continue
-            for arg in call.keywords:
-                if arg.arg == keyword and isinstance(arg.value, ast.Constant) and type(arg.value.value) is int:
-                    matches.append((arg.value.value, {"chunk_id": f"{SOURCE_ID}:{call.lineno}",
-                                    "text": ast.get_source_segment(source, call)}))
+    definitions = [node for node in tree.body if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
+                   and node.name == function]
+    if len(definitions) != 1:
+        return None
+    definition = definitions[0]
+    matches = [node for node in ast.walk(definition) if isinstance(node, ast.Call) and ast.unparse(node.func) == method]
     if len(matches) != 1:
+        return None
+    call, = matches
+    if not any(isinstance(stmt, (ast.Return, ast.Expr)) and stmt.value is call for stmt in definition.body):
+        return None
+    values = [arg.value for arg in call.keywords if arg.arg == keyword]
+    if len(values) == 1 and isinstance(values[0], ast.Constant) and type(values[0].value) is int:
+        return call, values[0]
+    return None
+
+
+def call_site(target):
+    source = SOURCE.read_text(encoding="utf-8")
+    match = timing_argument(ast.parse(source), target)
+    if match is None:
         raise ValueError("Missing or ambiguous checkout call site")
-    return matches[0]
+    call, value = match
+    return value.value, {"chunk_id": f"{SOURCE_ID}:{call.lineno}", "text": ast.get_source_segment(source, call)}
 
 
-def payment_precedent():
-    for row in load_incidents(config.DATA_DIR):
+def payment_precedent(rows=None):
+    if rows is None:
+        rows = load_incidents(config.DATA_DIR)
+    for row in rows:
         cause = row["root_cause"]
         if (row["incident_id"] == "CX-101" and row["source_dataset"] == "synthetic"
                 and row["service"] == "checkout-service" and row["change_type"] == "Config change"
