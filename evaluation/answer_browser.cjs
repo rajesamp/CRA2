@@ -31,11 +31,18 @@ async function main() {
         protected_label: await page.locator("#cra2-release").count()}));
       return;
     }
-    const chat = operation === "chat";
+    const chat = operation === "chat" || operation === "workspace_chat";
     await page.getByRole("tab", {name: chat ? "Change Risk Advisor" : "Incidents & rollback", exact: true}).click();
     const textbox = page.getByPlaceholder("Type a message...");
     if (chat) {
       await textbox.fill(input.message);
+      if (operation === "workspace_chat") {
+        await textbox.press("Enter");
+        const reply = page.locator("#agent-chat [data-testid=bot] .message-content");
+        await reply.waitFor({state: "visible", timeout: 45000});
+        console.log(JSON.stringify({text: await reply.innerText()}));
+        return;
+      }
     } else {
       for (const [field, label] of Object.entries({
         service: "Service", change_type: "Change type", compatibility: "Previous version compatibility",
