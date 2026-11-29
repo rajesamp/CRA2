@@ -35,3 +35,16 @@ Run these as deterministic tests using recorded GitHub responses alongside the e
 The first deliverable is a Python 3.13 test that replays #47 and two paired payment/cache edits, and produces a receipt with the PR, immutable revisions, changed line, old/new values, coverage and incident ID when supported. The verified GitHub path is the preferred input for this pilot. An ordinary pasted hunk carries line positions, but its claimed PR identity cannot be checked from the hunk alone.
 
 The initial repository assumption is `rajesamp/CRA2`. Before connecting another repository, the owner names it and confirms the service and call signatures whose semantics CRA2 may use. Planning does not grant repository access or authorize a rollout.
+
+## Reproduce the offline citation tests
+
+From the repository root, use the Week 2 Python 3.13 environment and Git.
+
+```sh
+week2/.venv/bin/python -m pytest -q week2/tests/test_pr_citations.py
+week2/.venv/bin/python -m evaluation.probe_pr_citations --out /tmp/cra2-pr-citations.json
+```
+
+The [#47 recording](../../evaluation/fixtures/pr47-checkout.json) contains the observed PR revisions, nine-file inventory and the registered checkout file. Its source and hunk were reconstructed from the pinned Git objects. The remaining eight paths appear in the coverage report. The cut cases use disposable local commits built from that source. Their revision, path and line resolve inside those Git repositories. Only published revisions receive GitHub URLs.
+
+The tests resolve both sides of each cut independently with Git, check the cited incident row against the pinned dataset, and compare a fresh run to the [retained receipt](offline-citations.json). The pilot runs offline and has no chat or deployment entry point.
