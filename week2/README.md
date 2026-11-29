@@ -60,6 +60,13 @@ deadline qualifies for the historical CX-101 comparison. The cache preview point
 the expiry call and asks about cache misses and backing-service load. Each preview uses
 static source evidence. Effective production settings and timings remain unknown.
 
+To inspect a pull request, enter `Dry run PR #47` or paste its canonical GitHub URL in owner chat.
+The pilot reads the public `rajesamp/CRA2` repository using credential-free GET requests. It
+shows the reviewed commit, file coverage, the old and new source lines, and a historical
+incident link when supported. PR #47 added both defaults, so it shows two added lines and
+zero incident citations. Each request is limited to 25 changed files, 256 KiB per source,
+2 MiB of GitHub responses and a ten-second fetch deadline.
+
 ## Private out-of-scope collection and abuse cooldown
 
 CRA2 screens chat and recovery requests locally. Its BGE classifier uses 82

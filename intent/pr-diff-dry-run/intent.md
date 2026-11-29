@@ -1,6 +1,6 @@
 # Owner-only dry runs on GitHub pull requests
 
-**Owner-approved pilot plan · November 29, 2026.** Starting point is the merge of CRA2 PR #47 at `e8a795d`. The current build covers the offline citation milestone for `rajesamp/CRA2`.
+**Owner-approved pilot plan · November 29, 2026.** Starting point is the merge of CRA2 PR #47 at `e8a795d`. The offline citation milestone for `rajesamp/CRA2` merged in PR #48. The owner-chat integration is available for local verification.
 
 ## What the owner should see
 
@@ -47,4 +47,27 @@ week2/.venv/bin/python -m evaluation.probe_pr_citations --out /tmp/cra2-pr-citat
 
 The [#47 recording](../../evaluation/fixtures/pr47-checkout.json) contains the observed PR revisions, nine-file inventory and the registered checkout file. Its source and hunk were reconstructed from the pinned Git objects. The remaining eight paths appear in the coverage report. The cut cases use disposable local commits built from that source. Their revision, path and line resolve inside those Git repositories. Only published revisions receive GitHub URLs.
 
-The tests resolve both sides of each cut independently with Git, check the cited incident row against the pinned dataset, and compare a fresh run to the [retained receipt](offline-citations.json). The pilot runs offline and has no chat or deployment entry point.
+The tests resolve both sides of each cut independently with Git, check the cited incident row against the pinned dataset, and compare a fresh run to the [retained receipt](offline-citations.json). This replay runs entirely offline.
+
+## Verify the signed owner chat locally
+
+Use the Week 2 environment on Python 3.13, the synthetic index, Node, Playwright and Chrome.
+From a checkout with PR #47 in its Git history, run the following after setting the
+`CRA2_PLAYWRIGHT_MODULE` path if needed.
+
+```sh
+week2/.venv/bin/python -m evaluation.probe_pr_chat_browser --live-pr47
+```
+
+With the flag, a local signed owner submits #47’s canonical URL and CRA2 reads public GitHub.
+The browser check compares both rendered links to the pinned source, verifies the two additions
+and expects zero incident citations. Without the flag, the same check uses the recorded API.
+
+The second submission always uses a simulated GitHub API backed by unpublished local Git
+commits. The browser check compares all four rendered before-and-after links with those
+commits and reads CX-101 from the published dataset revision. Only the payment section may
+cite it. The synthetic links are inspected locally. Neither a remote positive-control PR
+nor a deployment is part of this check. Anonymous and uninvited HTTP requests must return
+401 and 403 before the repository reader is called.
+
+[Signed local browser results](signed-chat-citations.json)
