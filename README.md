@@ -1,21 +1,34 @@
-# CRA2 — ChangeRiskAdvisor 2
+# CRA2 · Change Risk Advisor
 
-CRA2 is a local chat app for change-risk review. You describe a proposed change
-in plain English. It answers with:
+CRA2 helps DevOps teams review a proposed change before deployment. It connects a change to source lines, historical incidents and rollback questions so the reviewer can see which risks have evidence and which still need investigation. A human makes the release decision.
 
-- A **risk indication** — `low`, `medium`, or `high`, always labeled
-  uncalibrated
-- **Review questions** for the human who decides
-- **The passages it based that on** — incident records, postmortems, and
-  runbooks, each with an ID you can open
+[Open the public demo introduction](https://change-risk-advisor-x43nxvhq5q-uw.a.run.app). The Cloud Run workspace behind Google sign-in is owner-only. The owner can share the signed-in workspace during a walkthrough.
 
-**CRA2 never approves, rejects, blocks, merges, or deploys a change.** It ranks
-review attention and hands the decision to a human. Any model-produced comment
-is discarded unless it cites a passage the app actually retrieved. A reported
-freeze stays **unconfirmed** until verified; it triggers a verification
-question, not a risk weight.
+## What the demo shows
 
-Start with the [two-page overview](docs/architecture-overview.md).
+| In the hosted workspace | What to try |
+| --- | --- |
+| Read-only code review | Ask `Dry run changing the payment deadline from 400s to 40ms.` Then ask `Dry run changing the cache expiry from 400s to 40ms.` Both shrink by 99.99%. Each answer identifies its line in the bundled checkout example. Only the payment cut cites the synthetic incident CX-101. That incident recorded a different cut, from 4 s to 400 ms. |
+| Incident history and rollback | In **Incidents & rollback**, review the inventory column rename. Inspect which callers depend on the service, which recovery checks are missing, and what the evidence supports across technical, operational, business, and security and compliance risks. |
+| Guardrail activity | After a review, open **Guardrail activity** to see which NeMo checks ran on the request, retrieved evidence and answer in that session. |
+
+The hosted chat uses local evidence without a generative model. Its examples describe recorded conditions. Current production settings and deployment impact are unknown. [Hosted checkout example](https://github.com/rajesamp/CRA2/blob/591815c0db63996d4ba135cea0cf37a65629e6bf/week2/fixtures/checkout_calls.py#L5) · [CX-101 incident record](https://github.com/rajesamp/CRA2/blob/591815c0db63996d4ba135cea0cf37a65629e6bf/data/incidents.json#L2)
+
+**Local PR pilot.** In signed local testing, `Dry run PR #47` read a real GitHub diff and linked to both added defaults. A separate test using unpublished commits changed both values and verified the old and new source lines. Only the payment finding cited CX-101. This PR command is local-only. [Published offline pilot and evidence](https://github.com/rajesamp/CRA2/blob/de6e68359e9ff5315c59479fff0734f8be5c6a32/intent/pr-diff-dry-run/intent.md)
+
+## Run a sample review locally
+
+From a fresh checkout of `main`, use Python 3.13 and uv to review a bundled checkout change. Fast mode uses local rules and runs without an API key or an embedding model.
+
+```sh
+git clone https://github.com/rajesamp/CRA2.git
+cd CRA2
+uv run --locked --python 3.13 python -m cra2 CHG-01 --mode fast
+```
+
+The sample returns a **HIGH** risk indication and asks about checkout incidents, the rollback plan and monitoring. The rating is uncalibrated. [Install uv](https://docs.astral.sh/uv/getting-started/installation/) · [Architecture overview](docs/architecture-overview.md)
+
+## Evidence in the local app
 
 The checkout catalog, 16 original incidents, and 20 evaluation cases are
 synthetic. An additional 30 sanitized incident samples
@@ -34,42 +47,24 @@ To discover more candidates, use the [Google Cloud feed importer](docs/google-in
 It stages source records for human review; importing does not add unreviewed
 content to retrieval or change risk scores.
 
-## Run it
+## Run the local chat on `main`
 
-CRA2 is a local chat app. You need Python 3.13 and
-[uv](https://docs.astral.sh/uv/).
+From the repository root, install the Week 1 chat environment and fetch the pinned embedding archive from the CRA2 release. The index builder verifies the archive and model files before use.
 
 ```sh
-git clone https://github.com/rajesamp/CRA2.git
-cd CRA2
-
-# Install, build the local search index, and download the embedding model once
 uv sync --locked --project week1 --python 3.13
-uv run --project week1 python -m week1.setup_index --download-model
-
-# Start the app
-CRA2_ENV_FILE=.env uv run --project week1 python -m week1.app
+mkdir -p week1/.cache/models
+curl --fail --location --output week1/.cache/models/fast-bge-small-en-v1.5.tar.gz \
+  https://github.com/rajesamp/CRA2/releases/download/build-deps-bge-small-en-v1.5-3858004b3822/fast-bge-small-en-v1.5.tar.gz
+uv run --locked --project week1 python -m week1.setup_index
+uv run --locked --project week1 python -m week1.app
 ```
 
-Open [CRA2 locally](http://127.0.0.1:7860). Pick **Local evidence only** to run
-without a Groq key, or **Groq assessment** for a model-chosen risk indication.
+Open the local chat and select **Local evidence only**. Once the model and index are installed, retrieval runs locally. [Open local chat](http://127.0.0.1:7860) · [Week 1 setup and credential handling](week1/README.md)
 
-For Groq, export `GROQ_API_KEY`, or select a dotenv file explicitly with
-`CRA2_ENV_FILE`. CRA2 does not load an arbitrary `.env` from the current
-directory.
+The local Week 1 app also has an optional **Groq assessment** mode. It sends the question, selected passages and configured policy facts to Groq. To use it, export `GROQ_API_KEY` or explicitly select a local dotenv file with `CRA2_ENV_FILE`.
 
-Full setup, credential boundaries, and optional authenticated sharing are in
-[week1/README.md](week1/README.md).
-
-```sh
-cp .env.example .env  # add the key locally; never commit .env
-CRA2_ENV_FILE=.env uv run --project week1 python -m week1.app
-```
-
-**Groq assessment** sends your question, the retrieved passages, and configured
-policy facts to Groq. **Local evidence only** makes no network request at all.
-
-## What you can ask
+## What you can ask the local chat
 
 | You ask | You get |
 |---|---|
@@ -137,8 +132,9 @@ runs record current policy rather than overwriting them.
 
 ## Evaluate and test
 
-The evaluation runner is repository tooling, not part of the app. It scores the
-20 calibration cases in [`evals/`](evals/).
+The default-branch evaluation runner scores the 20 calibration cases in [`evals/`](evals/).
+
+The demo branch also uses TruLens to check which documents retrieval returns for six labeled cases. Precision and recall are regression checks on that dataset. Independent answer-quality labeling is on hold. [Demo evaluation methodology](https://github.com/rajesamp/CRA2/blob/591815c0db63996d4ba135cea0cf37a65629e6bf/evaluation/README.md)
 
 ```sh
 # Offline: every repeat must score 10/10 and give the same answer
@@ -196,8 +192,7 @@ requires updated evidence.
 | `tests/` | Engine regression and opt-in live checks |
 | `docs/` | [Product-owner overview](docs/architecture-overview.md), architecture, ADRs, review and evaluation evidence |
 
-Not implemented: hosted service, multiuser auth, live configuration freshness,
-and postmortem ingestion. See the [FAQ](docs/faq.md).
+For the default-branch app’s implementation scope, see the [FAQ](docs/faq.md).
 
 ## Project records
 
@@ -217,17 +212,6 @@ model-speed claims.
 CRA2 is separate from [CRA](https://github.com/rajesamp/CRA). Its data and
 tests do not establish performance comparisons with that project.
 
-## Week 2: LangGraph and MCP
+## Integrated local workflow
 
-Task 15 adds an isolated LangGraph workflow and a local MCP server for the
-existing health and dependency tools. See [Week 2 launch instructions](week2/README.md)
-and [task 15 evidence](docs/evidence/week2-task-15.md). The existing Gradio app
-is unchanged; memory and the expanded agent trace remain tasks 16–18.
-
-## Week 2 complete: tools, memory and visible trace
-
-Tasks 12–18 are implemented and verified. Start the integrated app from the
-repository root with `week2/.venv/bin/python -m week2.app`, then open
-`http://127.0.0.1:7862`. [Launch and learning walkthrough](week2/README.md) ·
-[Actual expanded-panel screenshot and browser evidence](docs/evidence/week2-task-18.md).
-Week 1 human confirmations and Weeks 3–4 retain their separate acceptance.
+The Week 2 Gradio app combines LangGraph orchestration, local MCP health and dependency tools, persistent team preferences and a per-turn execution trace. After setting up the Week 2 environment, run `week2/.venv/bin/python -m week2.app` from the repository root and open `http://127.0.0.1:7862`. [Week 2 setup](week2/README.md) · [Workflow evidence](docs/evidence/week2-task-15.md) · [Browser walkthrough](docs/evidence/week2-task-18.md)
