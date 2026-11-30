@@ -40,7 +40,12 @@ async function main() {
         await textbox.press("Enter");
         const reply = page.locator("#agent-chat [data-testid=bot] .message-content");
         await reply.waitFor({state: "visible", timeout: 45000});
-        console.log(JSON.stringify({text: await reply.innerText()}));
+        const result = {text: await reply.innerText()};
+        if (config.readLinks) {
+          result.links = await reply.locator("a").evaluateAll(nodes =>
+            nodes.map(node => ({label: node.textContent.trim(), href: node.href})));
+        }
+        console.log(JSON.stringify(result));
         return;
       }
     } else {

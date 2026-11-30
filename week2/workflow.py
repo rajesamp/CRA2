@@ -26,7 +26,7 @@ from cra2.team_settings import load_settings
 from cra2.advisor import ADVISORY, CATALOG
 from week1 import chat, provider, responses, routing
 from week1.answers import SelectedEvidence
-from week2 import dry_run
+from week2 import dry_run, github_pr, pr_chat
 from week2.contracts import ContractError, NAMES, checked, decode_json, validate_result
 from week2.mcp_client import call_tools
 from week2.capacity import remaining_budget
@@ -221,6 +221,24 @@ def build_workflow(*, retriever=None, reviewer=None, tool_runner=None, index_pat
         if refused:
             return refused
         active = routing.active_request(question)
+        if pr_chat.requested(active):
+            if dry_run_owner is not True:
+                return _answer("The repository dry run is available to the signed-in workspace owner.", "owner_required")
+            if approval_request(question):
+                return _answer(responses.message(catalog, "advisory_boundary"), "advisory_boundary")
+            number = pr_chat.number(question)
+            if number is None:
+                return _answer("Enter “Dry run PR #47” or a canonical rajesamp/CRA2 GitHub PR URL.", "needs_clarification")
+            try:
+                report = await github_pr.read(number)
+            except github_pr.ReviewUnavailable as error:
+                return _answer(str(error), "preview_unavailable")
+            selected = pr_chat.evidence(report)
+            if selected:
+                refused = await rail_check("context", selected)
+                if refused:
+                    return refused
+            return _answer(pr_chat.render(report), "dry_run")
         if dry_run.requested(active, implicit=dry_run_owner is True) and not parse_command(question):
             if dry_run_owner is not True:
                 return _answer("The repository dry run is available to the signed-in workspace owner.", "owner_required")

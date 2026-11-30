@@ -6,7 +6,7 @@ import socket
 import pytest
 
 from cra2 import config
-from evaluation import pr_citations as citations
+from week2 import pr_citations as citations
 from evaluation.probe_pr_citations import RECORDING, git, local_control, probe
 
 

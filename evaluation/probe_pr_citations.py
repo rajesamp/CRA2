@@ -6,7 +6,7 @@ from pathlib import Path
 import subprocess
 import tempfile
 
-from evaluation.pr_citations import REPOSITORY, SOURCE_ID, review
+from week2.pr_citations import REPOSITORY, SOURCE_ID, review
 
 
 RECORDING = Path(__file__).with_name("fixtures") / "pr47-checkout.json"
