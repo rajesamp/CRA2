@@ -15,17 +15,16 @@ INTRO = """
     <span aria-hidden="true">→</span>
     <div><small>03 / REVIEW</small><strong>A decision you can inspect</strong><p>See supporting sources, gaps and next checks.</p></div>
   </div>
-  <div class="cra-note"><span aria-hidden="true">◎</span><p><strong>Evidence first. Human approval always.</strong><br>
-  This demo uses synthetic, recorded evidence. It does not inspect live production,
-  approve changes or use a generative LLM.</p></div>
+  <div class="cra-note"><span aria-hidden="true">◎</span><p>Review real GitHub pull requests alongside synthetic incident records.
+  Your team decides whether to deploy.</p></div>
 </section>
 """
 
 ROADMAP = """
-<section class="cra-roadmap" aria-label="Product roadmap">
-  <div><span class="cra-version current">V1 · HERE NOW</span><h3>Meet CRA</h3><p>Guided introduction, Google sign-in and masked identities.</p></div>
-  <div><span class="cra-version">V2 · PLANNED</span><h3>Test your change request</h3><p>Upload details, run adversarial checks and review before adding to the dataset.</p></div>
-  <div><span class="cra-version">V3 · PLANNED</span><h3>Explore the dataset</h3><p>A live dataset view, with the selected title highlighted above its bucket.</p></div>
+<section class="cra-roadmap" aria-label="Available now and planned">
+  <div><span class="cra-version current">Available now</span><h3>Review a pull request</h3><p>In owner-only chat, enter Dry run PR #52 to see the changed lines and related incident evidence.</p></div>
+  <div><span class="cra-version">Planned</span><h3>Review an uploaded change request</h3><p>Upload a proposal for risk and guardrail checks. A reviewer decides what to add to the dataset.</p></div>
+  <div><span class="cra-version">Planned</span><h3>Browse the evidence dataset</h3><p>Find incident records and see the source behind each citation.</p></div>
 </section>
 """
 
