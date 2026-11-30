@@ -19,13 +19,17 @@ async function main() {
     page.setDefaultTimeout(15000);
     await page.goto(origin, {waitUntil: "domcontentloaded"});
     if (operation === "release") {
-      const label = page.locator("#cra2-release");
-      await page.getByRole("tab", {name: "Welcome", exact: true}).waitFor();
-      if (await label.isVisible()) throw new Error("Release label is visible on Welcome");
-      await page.getByRole("tab", {name: "LangSmith", exact: true}).click();
-      await page.getByText("Release details", {exact: true}).click();
-      await label.waitFor({state: "visible"});
-      console.log(JSON.stringify({text: (await label.innerText()).trim()}));
+      const pages = ["Welcome", "Change Risk Advisor", "Incidents & rollback", "Guardrail activity", "LangSmith"];
+      for (const name of pages) {
+        const tab = page.getByRole("tab", {name, exact: true});
+        await tab.click();
+        const body = await page.locator("body").innerText();
+        if (await page.locator("#cra2-release").count()
+            || config.canaries.some(value => body.includes(value))) {
+          throw new Error(`Release identifiers are exposed on ${name}`);
+        }
+      }
+      console.log(JSON.stringify({pages, release_identifiers_visible: false}));
       return;
     }
     if (operation === "intro") {

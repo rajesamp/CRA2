@@ -19,7 +19,6 @@ import gradio as gr
 from cra2.secrets import configure_sdk_logging
 from cra2.advisor import ADVISORY, LEVELS, _inline, CATALOG
 from week1.responses import guard
-from week2.release_info import release_label
 from week2.memory import MemoryStore
 from week2.preferences import parse_command
 from week2.workflow import load_copy, respond
@@ -436,8 +435,6 @@ def build_app(*, memory_store=None, abuse_gate=None, identity_resolver=None, mem
                 with gr.Accordion("Session metrics", open=False):
                     dashboard_refresh = gr.Button("Refresh run dashboard")
                     dashboard = gr.Markdown("Run a query to view this session's metrics.",elem_id="run-dashboard")
-                with gr.Accordion("Release details", open=False):
-                    gr.Markdown(release_label(), elem_id="cra2-release")
         with conversation:
             cache_status = gr.Markdown("**Last request cache:** no lookup yet", elem_id="cache-status")
             notice = gr.HTML(visible=False, elem_id="security-notice")
