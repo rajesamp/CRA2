@@ -43,11 +43,14 @@ def pilot(project, provider):
     return connect
 
 
-def open_case(browser):
-    index = browser.get("/rehearsal")
+def request_action(browser, page):
+    index = browser.get(page)
     assert index.status_code == 200
-    request = re.search(r'action="(/rehearsal/[\w-]+/request)"', index.text).group(1)
-    response = browser.post(request)
+    return re.search(r'action="(/rehearsal/[\w-]+/request)"', index.text).group(1)
+
+
+def open_case(browser, page="/rehearsal"):
+    response = browser.post(request_action(browser, page))
     assert response.status_code == 303
     return response.headers["location"]
 
@@ -83,7 +86,7 @@ def test_owner_rehearsal_survives_restart_and_revocation(pilot, provider):
         assert login(before, provider).status_code == 303
         assert "Open synthetic invitation rehearsal" in before.get("/").text
         cookie = before.cookies[COOKIE]
-        path = open_case(before)
+        path = open_case(before, "/request-access")
         assert before.post(path + "/send").status_code == 409
         code = send(before, path)
     provider.now += 30
@@ -110,6 +113,42 @@ def test_owner_rehearsal_survives_restart_and_revocation(pilot, provider):
         assert record(store, path)["receipt_id"] == original["receipt_id"]
     with pilot(cookie=cookie) as (later, _):
         assert later.get(recipient(path)).status_code == 403
+
+
+def test_request_access_page_cannot_create_a_case_without_confirmed_owner_post(pilot, provider):
+    with pilot() as (browser, store):
+        assert 'href="/request-access"' in browser.get("/").text
+        page = browser.get("/request-access")
+        assert page.status_code == 200
+        assert "Sign in with Google" in page.text
+        assert "recipient@example.test" not in page.text
+        assert "/rehearsal/" not in page.text
+        assert page.headers["cache-control"] == "no-store"
+        assert browser.get("/access.css").status_code == 200
+        assert login(browser, provider).status_code == 303
+        assert "recipient@example.test" in browser.get("/request-access").text
+        assert 'href="/request-access"' in browser.get("/").text
+        action = request_action(browser, "/request-access")
+        path = action.removesuffix("/request")
+        assert browser.get(path).status_code == 404
+        assert browser.post(action, headers={"Origin": "https://other.example.test"}).status_code == 403
+        assert browser.get(path).status_code == 404
+
+        assertion = browser.headers.pop("x-goog-iap-jwt-assertion")
+        assert browser.get("/request-access").status_code == 403
+        assert browser.post(action).status_code == 403
+        browser.headers["x-goog-iap-jwt-assertion"] = provider.assertion(sub="accounts.google.com:other")
+        assert browser.get("/request-access").status_code == 403
+        assert browser.post(action).status_code == 403
+        browser.headers["x-goog-iap-jwt-assertion"] = assertion
+        assert browser.get(path).status_code == 404
+
+        assert browser.post("/auth/logout").status_code == 303
+        assert browser.post(action).status_code == 403
+        assert not list(store.documents.stream())
+        assert login(browser, provider).status_code == 303
+        assert browser.post(action).status_code == 303
+        assert record(store, path)["phase"] == "requested"
 
 
 def test_expiry_starts_at_receipt_and_is_exact(pilot, provider):
@@ -195,6 +234,8 @@ def test_identity_only_app_has_no_rehearsal_routes(tmp_path, provider):
     app = create_app(SETTINGS, sessions, transport=httpx.MockTransport(provider.http))
     with TestClient(app, base_url=ORIGIN) as browser:
         assert browser.get("/rehearsal").status_code == 404
+        assert browser.get("/request-access").status_code == 404
+        assert browser.get("/access.css").status_code == 404
 
 
 def test_rehearsal_entrypoint_requires_durable_owner_enrollment(monkeypatch, tmp_path, project):
@@ -225,6 +266,7 @@ def test_rehearsal_entrypoint_requires_durable_owner_enrollment(monkeypatch, tmp
     with TestClient(rehearsal_from_env(), base_url=ORIGIN) as browser:
         assert browser.get("/healthz").json() == {"status": "ok"}
         assert browser.get("/rehearsal").status_code == 403
+        assert browser.get("/request-access").status_code == 403
 
 
 @pytest.mark.skipif(

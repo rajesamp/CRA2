@@ -2,13 +2,26 @@ const { chromium } = require(process.env.CRA2_PLAYWRIGHT_MODULE || "playwright")
 const assert = require("node:assert/strict");
 
 async function rehearse(page) {
-  await page.getByRole("link", {name:"Open synthetic invitation rehearsal"}).click();
-  await page.getByRole("button", {name:"Create synthetic request"}).click();
+  await page.getByRole("link", {name:"Request access", exact:true}).click();
+  assert.equal(new URL(page.url()).pathname, "/request-access");
+  await page.getByRole("heading", {name:"Request access"}).waitFor();
+  await page.getByText("recipient@example.test").waitFor();
+  assert.equal(await page.locator(".wrap").evaluate(node => getComputedStyle(node).display), "grid");
+  await page.getByRole("button", {name:"Submit synthetic request"}).click();
+  await page.getByText("Request status: requested").waitFor();
   await page.getByRole("button", {name:"Approve synthetic request"}).click();
   await page.getByText("Synthetic deliveries: 0").waitFor();
   await page.getByRole("button", {name:"Send synthetic invitation"}).click();
   await page.getByText("Synthetic deliveries: 1").waitFor();
+  await page.getByText("Real deliveries: 0 · External grants: 0").waitFor();
   const code = await page.locator("code").textContent();
+  await page.getByLabel("Simulated actor").selectOption({ label: "Other applicant" });
+  await page.getByLabel("Invitation code").fill(code);
+  const rejection = page.waitForResponse(response => response.url().endsWith("/redeem"));
+  await page.getByRole("button", {name:"Redeem synthetic invitation"}).click();
+  assert.equal((await rejection).status(), 409);
+  await page.goBack();
+  await page.getByLabel("Simulated actor").selectOption({ label: "Recipient" });
   await page.getByLabel("Invitation code").fill(code);
   await page.getByRole("button", {name:"Redeem synthetic invitation"}).click();
   await page.getByRole("link", {name:"Check simulated recipient access"}).click();
@@ -17,6 +30,8 @@ async function rehearse(page) {
   await page.getByRole("button", {name:"Revoke synthetic access"}).click();
   await page.getByRole("link", {name:"Check simulated recipient access"}).click();
   await page.getByRole("heading", {name:"Simulated recipient access denied"}).waitFor();
+  await page.getByRole("link", {name:"Return to rehearsal"}).click();
+  await page.getByText("Real deliveries: 0 · External grants: 0").waitFor();
 }
 
 async function main() {
@@ -37,6 +52,12 @@ async function main() {
     page.setDefaultTimeout(8000);
     assert.equal((await page.goto(origin.origin+"/owner")).status(),403);
     await page.goto(origin.origin);
+    if (process.argv[3] === "--rehearsal") {
+      await page.getByRole("link", {name:"Request access", exact:true}).click();
+      assert.equal(new URL(page.url()).pathname, "/request-access");
+      await page.getByRole("heading", {name:"Request access"}).waitFor();
+      assert.equal(await page.getByRole("button", {name:"Submit synthetic request"}).count(), 0);
+    }
     await page.getByRole("button",{name:"Sign in with Google"}).click();
     assert.equal(new URL(page.url()).origin,"https://accounts.google.com");
     await page.getByRole("link",{name:"Continue as test owner"}).click();

@@ -27,18 +27,17 @@ def set_cookie(response, sid, lifetime):
     return response
 
 
-def screen(title, action=None, button=None, *, rehearsal=False):
+def screen(title, action=None, button=None):
     form = f'<form method="post" action="{action}"><button>{button}</button></form>' if action else ""
-    link = '<p><a href="/rehearsal">Open synthetic invitation rehearsal</a></p>' if rehearsal else ""
     return HTMLResponse(
         f'<!doctype html><html lang="en"><meta charset="utf-8"><title>{title}</title>'
-        f"<main><h1>{title}</h1>{form}{link}</main></html>"
+        f"<main><h1>{title}</h1>{form}</main></html>"
     )
 
 
 def create_app(
     settings: Settings, sessions: SessionStore, *, transport=None, key_clock=time.monotonic,
-    owner_routes=None,
+    owner_routes=None, owner_home=None,
 ):
     client = httpx.Client(transport=transport, trust_env=False, follow_redirects=False, timeout=5)
     identity = GoogleIdentity(settings, client, clock=key_clock)
@@ -53,6 +52,7 @@ def create_app(
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan)
     host = urlsplit(settings.origin).netloc
     scope = settings.scope_key
+    style_policy = "style-src 'self'; " if owner_home is not None else ""
 
     @app.middleware("http")
     async def boundary(request, call_next):
@@ -66,7 +66,10 @@ def create_app(
             {
                 "Cache-Control": "no-store",
                 "Referrer-Policy": "strict-origin",
-                "Content-Security-Policy": "default-src 'none'; form-action 'self' https://accounts.google.com; frame-ancestors 'none'; base-uri 'none'",
+                "Content-Security-Policy": (
+                    f"default-src 'none'; {style_policy}form-action 'self' https://accounts.google.com; "
+                    "frame-ancestors 'none'; base-uri 'none'"
+                ),
                 "X-Content-Type-Options": "nosniff",
             }
         )
@@ -87,8 +90,11 @@ def create_app(
             raise Denied()
         return identity.iap(assertions[0])
 
+    def has_owner_session(request, principal):
+        return settings.mode == "enrolled" and sessions.bound(get_cookie(request), principal, scope)
+
     def enrolled_owner(request: Request, principal=Depends(current_iap)):
-        if settings.mode != "enrolled" or not sessions.bound(get_cookie(request), principal, scope):
+        if not has_owner_session(request, principal):
             raise Denied()
         return principal
 
@@ -98,16 +104,15 @@ def create_app(
 
     @app.get("/")
     def home(request: Request, principal=Depends(current_iap)):
+        if owner_home is not None:
+            return owner_home(has_owner_session(request, principal))
         if sessions.bound(get_cookie(request), principal, scope):
             message = (
                 "Enrolled owner verified"
                 if settings.mode == "enrolled"
                 else "Binding verified for private enrollment"
             )
-            return screen(
-                message, "/auth/logout", "End identity session",
-                rehearsal=owner_routes is not None and settings.mode == "enrolled",
-            )
+            return screen(message, "/auth/logout", "End identity session")
         return screen("Verify your Google account", "/auth/start", "Sign in with Google")
 
     @app.post("/auth/start")
@@ -148,7 +153,7 @@ def create_app(
         return set_cookie(RedirectResponse("/", 303), "", 0)
 
     if owner_routes is not None:
-        app.include_router(owner_routes(enrolled_owner, scope))
+        app.include_router(owner_routes(enrolled_owner, scope, current_iap, has_owner_session))
     return app
 
 

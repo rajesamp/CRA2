@@ -1,12 +1,14 @@
 """Owner-authenticated rehearsal routes. All applicant roles and effects are simulated."""
 
 from html import escape
+from pathlib import Path
 import secrets
+from string import Template
 from urllib.parse import parse_qs
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.concurrency import run_in_threadpool
-from fastapi.responses import HTMLResponse, RedirectResponse
+from fastapi.responses import HTMLResponse, RedirectResponse, Response
 
 from .app import create_app
 from .firestore_sessions import FirestoreSessions
@@ -16,6 +18,8 @@ from .serve import serve
 from .sessions import session_store_from_env
 
 MAX_FORM_BYTES = 1024
+TEMPLATE = Template(Path(__file__).with_name("access.html").read_text(encoding="utf-8"))
+STYLES = Path(__file__).with_name("access.css").read_text(encoding="utf-8")
 
 
 def page(title, content, *, status=200):
@@ -27,7 +31,27 @@ def page(title, content, *, status=200):
 
 
 def action_form(path, caption, fields=""):
-    return f'<form method="post" action="{path}">{fields}<button>{caption}</button></form>'
+    return f'<form method="post" action="{path}">{fields}<button type="submit">{caption}</button></form>'
+
+
+def access_screen(title, content):
+    return HTMLResponse(TEMPLATE.substitute(title=escape(title), content=content))
+
+
+def rehearsal_home(bound):
+    if bound:
+        return access_screen(
+            "Enrolled owner verified",
+            '<p><a class="primary" href="/request-access">Request access</a></p>'
+            '<p><a href="/rehearsal">Open synthetic invitation rehearsal</a></p>'
+            + action_form("/auth/logout", "End identity session"),
+        )
+    return access_screen(
+        "Verify your Google account",
+        '<p>Sign in with the authorized staging owner account.</p>'
+        + action_form("/auth/start", "Sign in with Google")
+        + '<p><a href="/request-access">Request access</a></p>',
+    )
 
 
 def case_call(method, *args, **kwargs):
@@ -70,7 +94,7 @@ def case_page(path, row, now):
         f'<p><a href="{path}/workspace/{RECIPIENT}">Check simulated recipient access</a></p>',
         f'<section><h2>Rehearsal report</h2><p>Synthetic deliveries: {receipts}</p>'
         '<p>Real deliveries: 0 · External grants: 0</p></section>',
-        '<p><a href="/rehearsal">Start another rehearsal</a></p>',
+        '<p><a href="/request-access">Start another rehearsal</a></p>',
     ))
     return page("Synthetic invitation rehearsal", "".join(content))
 
@@ -95,20 +119,43 @@ async def redemption_fields(request):
     raise HTTPException(400, "Invalid rehearsal form")
 
 
-def rehearsal_routes(store, owner, scope):
-    router = APIRouter(prefix="/rehearsal")
+def rehearsal_routes(store, owner, scope, current_iap, has_owner_session):
+    router = APIRouter()
 
-    @router.get("")
+    @router.get("/access.css")
+    def styles(_principal=Depends(current_iap)):
+        return Response(STYLES, media_type="text/css")
+
+    @router.get("/request-access")
+    def request_access(request: Request, principal=Depends(current_iap)):
+        if not has_owner_session(request, principal):
+            content = (
+                '<p>This is a staging rehearsal, not public registration. '
+                'Verify the authorized owner account, then choose Request access.</p>'
+                + action_form("/auth/start", "Sign in with Google")
+            )
+        else:
+            path = f"/rehearsal/{secrets.token_urlsafe(16)}/request"
+            content = (
+                '<p>Synthetic applicant: <strong>recipient@example.test</strong></p>'
+                '<p>This does not send email or grant access to the live workspace.</p>'
+                + action_form(path, "Submit synthetic request")
+            )
+        return access_screen("Request access", content + '<p><a href="/">Back to staging home</a></p>')
+
+    cases = APIRouter(prefix="/rehearsal")
+
+    @cases.get("")
     def index(principal=Depends(owner)):
         path = f"/rehearsal/{secrets.token_urlsafe(16)}/request"
         return page("Synthetic invitation rehearsal", action_form(path, "Create synthetic request"))
 
-    @router.get("/{case_id}")
+    @cases.get("/{case_id}")
     def show(case_id: str, principal=Depends(owner)):
         row = case_call(store.read, principal, scope, case_id)
         return case_page(f"/rehearsal/{case_id}", row, store.now())
 
-    @router.get("/{case_id}/workspace/{actor}")
+    @cases.get("/{case_id}/workspace/{actor}")
     def workspace(case_id: str, actor: str, principal=Depends(owner)):
         row = case_call(store.read, principal, scope, case_id)
         allowed = actor == RECIPIENT and row["phase"] == "redeemed"
@@ -116,14 +163,14 @@ def rehearsal_routes(store, owner, scope):
         return page(result, f'<p><a href="/rehearsal/{case_id}">Return to rehearsal</a></p>',
                     status=200 if allowed else 403)
 
-    @router.post("/{case_id}/redeem")
+    @cases.post("/{case_id}/redeem")
     async def redeem(case_id: str, request: Request, principal=Depends(owner)):
         actor, code = await redemption_fields(request)
         await run_in_threadpool(case_call, store.apply, principal, scope, case_id, "redeem",
                                 actor=actor, code=code)
         return RedirectResponse(f"/rehearsal/{case_id}", status_code=303)
 
-    @router.post("/{case_id}/{action}")
+    @cases.post("/{case_id}/{action}")
     def change(case_id: str, action: str, principal=Depends(owner)):
         if action == "request":
             case_call(store.request, principal, scope, case_id)
@@ -133,6 +180,7 @@ def rehearsal_routes(store, owner, scope):
             raise HTTPException(404, "Unknown rehearsal action")
         return RedirectResponse(f"/rehearsal/{case_id}", status_code=303)
 
+    router.include_router(cases)
     return router
 
 
@@ -140,7 +188,9 @@ def create_rehearsal_app(settings, sessions, store, **kwargs):
     if settings.mode != "enrolled":
         raise ValueError("The rehearsal requires an explicitly enrolled owner")
     return create_app(
-        settings, sessions, owner_routes=lambda owner, scope: rehearsal_routes(store, owner, scope),
+        settings, sessions,
+        owner_routes=lambda *proofs: rehearsal_routes(store, *proofs),
+        owner_home=rehearsal_home,
         **kwargs,
     )
 

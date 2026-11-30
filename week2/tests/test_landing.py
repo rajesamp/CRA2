@@ -38,7 +38,8 @@ def test_public_intro_and_fixed_signin_have_no_private_content():
 
 
 @pytest.mark.parametrize("path", ["/config", "/users", "/docs", "/openapi.json", "/gradio_api/queue/join",
-    "/gradio_api/queue/data", "/gradio_api/file=/app/data/team_settings.json", "/upload", "/../week2/cloud_app.py"])
+    "/gradio_api/queue/data", "/gradio_api/file=/app/data/team_settings.json", "/upload",
+    "/request-access", "/../week2/cloud_app.py"])
 def test_public_entrypoint_cannot_route_to_private_features(path):
     client = TestClient(create_app(TARGET))
     for method in (client.get, client.post):

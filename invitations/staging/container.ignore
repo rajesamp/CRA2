@@ -12,3 +12,5 @@
 !staging/serve.py
 !staging/rehearsal.py
 !staging/rehearsal_store.py
+!staging/access.html
+!staging/access.css
