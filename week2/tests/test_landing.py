@@ -27,6 +27,7 @@ def test_public_intro_and_fixed_signin_have_no_private_content():
     assert page.status_code == 200 and "Sign in with Google" in page.text
     assert "Understand the change" in page.text and "Dry run PR #52" in page.text
     assert page.text.count('class="cra-version">Planned') == 2
+    assert "demo" not in page.text.casefold()
     assert TARGET not in page.text and "@" not in page.text and "Logged in users" not in page.text
     assert "set-cookie" not in page.headers and "default-src 'none'" in page.headers["content-security-policy"]
     assert client.get("/styles.css").headers["content-type"].startswith("text/css")

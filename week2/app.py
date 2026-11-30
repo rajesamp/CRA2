@@ -396,7 +396,7 @@ def build_app(*, memory_store=None, abuse_gate=None, identity_resolver=None, mem
                             css_template=CSS, js_on_load=None, elem_id="logged-in-users")
                         identity_refresh = gr.Button("Refresh users", size="sm")
                         gr.Markdown(f"**Try a review**\n\n“{EXAMPLE}”\n\n"
-                                    "Keep credentials and sensitive production data out of this demo.")
+                                    "Keep credentials and sensitive production data out of CRA.")
                 gr.HTML(ROADMAP, css_template=CSS, js_on_load=None)
             with gr.Tab("Change Risk Advisor", id="review"):
                 with gr.Column() as conversation:
