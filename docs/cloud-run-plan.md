@@ -314,7 +314,7 @@ binding. Treat any irreversible audit-retention lock as its own explicit action.
 
 ## C5 release identity and verification
 
-The protected workspace displays a short release, source and dataset label from its image. A local checkout without packaged metadata displays “Local build · Release unverified”. The public intro runs a separate entrypoint with its own static version. The [dated inventory](evidence/releases/2026-11-23-inventory.json) records the observed V1 deployment, a green C3 draft and the C4 candidate. Each entry keeps the date and scope of its original evidence.
+The image and release record retain build, source and dataset identifiers for operators. The workspace and public intro omit those identifiers. The [dated inventory](evidence/releases/2026-11-23-inventory.json) records the observed V1 deployment, a green C3 draft and the C4 candidate. Each entry keeps the date and scope of its original evidence.
 
 ### Reproduce a candidate locally
 
@@ -341,7 +341,7 @@ week2/.venv/bin/python -m scripts.release_record record --source "$candidate" \
   --identity "$evidence_dir/identity.json" --out "$evidence_dir/record.json"
 ```
 
-The browser probe launches the real protected app on loopback with a signed synthetic owner and disposable storage. It checks packaged, missing and corrupt metadata, then opens the anonymous intro and checks its fixed redirect. Set `CRA2_PLAYWRIGHT_MODULE` if Playwright is installed outside Node's normal module path. Container verification runs with networking disabled. A comparison with `--identity` fails if the tested image lacks the expected label.
+The browser probe launches the protected app on loopback with a signed synthetic owner and disposable storage. It checks that every workspace tab omits identifiers with packaged, missing or corrupt metadata. It also checks the anonymous intro and its fixed redirect. Set `CRA2_PLAYWRIGHT_MODULE` if Playwright is installed outside Node's normal module path. Container verification runs with networking disabled and checks the packaged identity against `--identity`.
 
 ### Record release evidence
 

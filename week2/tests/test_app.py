@@ -74,6 +74,8 @@ def test_build_has_langsmith_trace_view_and_no_team_selector(tmp_path, monkeypat
     trace, = [c for c in components if c["props"].get("elem_id") == "langsmith-trace"]
     assert "LangSmith tracing is off. Session metrics are available below." in trace["props"]["value"]
     assert "LANGSMITH.md" not in trace["props"]["value"]
+    assert not any(c["props"].get("elem_id") == "cra2-release" or c["props"].get("label") == "Release details"
+                   for c in components)
     assert not any(c["type"] == "json" and c["props"].get("visible", True) for c in components)
     assert not any(c["props"].get("label") in {"Team", "Database path"} for c in components)
     assert not any("Groq assessment" in str(c["props"].get("choices", [])) for c in components)
