@@ -8,14 +8,19 @@ CRA2 helps DevOps teams review a proposed change before deployment. It connects 
 
 | In the hosted workspace | What to try |
 | --- | --- |
-| Live GitHub PR dry run | In owner-only chat, enter `Dry run PR #47` or paste `https://github.com/rajesamp/CRA2/pull/47`. CRA2 reads the public PR, shows the reviewed commit and file coverage, and links supported checkout timing changes to their exact source lines. |
+| Live GitHub PR dry run | In owner-only chat, enter `Dry run PR #52` or paste `https://github.com/rajesamp/CRA2/pull/52`. CRA2 reads the public PR, shows the reviewed commit and file coverage, and links supported checkout timing changes to their exact source lines. |
 | Bundled checkout example | Ask `Dry run changing the payment deadline from 400s to 40ms.` Then ask `Dry run changing the cache expiry from 400s to 40ms.` Both shrink by 99.99%. Each answer identifies its line in the bundled checkout example. Only the payment cut cites the synthetic incident CX-101. That incident recorded a different cut, from 4 s to 400 ms. |
 | Incident history and rollback | In **Incidents & rollback**, review the inventory column rename. Inspect which callers depend on the service, which recovery checks are missing, and what the evidence supports across technical, operational, business, and security and compliance risks. |
 | Guardrail activity | After a review, open **Guardrail activity** to see which NeMo checks ran on the request, retrieved evidence and answer in that session. |
 
-In the live review of PR #47, the checkout fixture was the one supported file among nine changed files. Both the payment deadline and cache expiry were added at 400,000 ms. Neither had a previous value, so neither finding cited an incident. [Payment deadline, line 5](https://github.com/rajesamp/CRA2/blob/591815c0db63996d4ba135cea0cf37a65629e6bf/week2/fixtures/checkout_calls.py#L5) · [Cache expiry, line 9](https://github.com/rajesamp/CRA2/blob/591815c0db63996d4ba135cea0cf37a65629e6bf/week2/fixtures/checkout_calls.py#L9)
+[Draft PR #52](https://github.com/rajesamp/CRA2/pull/52) cuts both values from 400 seconds to 40 milliseconds in the same checkout fixture. Live owner chat reviewed the only changed file and cited CX-101 for payment only.
 
-Hosted chat reviews evidence without a generative model. PR dry runs use read-only GitHub requests for `rajesamp/CRA2` and match verified changes against bundled incident records. Current production settings and deployment impact are unknown. [CX-101 incident record](https://github.com/rajesamp/CRA2/blob/591815c0db63996d4ba135cea0cf37a65629e6bf/data/incidents.json#L2) · [Local citation test evidence](https://github.com/rajesamp/CRA2/blob/fa3f771b0369c67dc4749b24ac1722264f5ea157/intent/pr-diff-dry-run/signed-chat-citations.json)
+| Finding | Before | After | Incident citation |
+| --- | --- | --- | --- |
+| Payment deadline | [400 s, line 5](https://github.com/rajesamp/CRA2/blob/cc49f38fb943f29b467a7fee2439e46ec374f604/week2/fixtures/checkout_calls.py#L5) | [40 ms, line 5](https://github.com/rajesamp/CRA2/blob/168509cbe8f741b4c788dde052051910b27391b1/week2/fixtures/checkout_calls.py#L5) | [Synthetic CX-101](https://github.com/rajesamp/CRA2/blob/591815c0db63996d4ba135cea0cf37a65629e6bf/data/incidents.json#L2) |
+| Cache expiry | [400 s, line 9](https://github.com/rajesamp/CRA2/blob/cc49f38fb943f29b467a7fee2439e46ec374f604/week2/fixtures/checkout_calls.py#L9) | [40 ms, line 9](https://github.com/rajesamp/CRA2/blob/168509cbe8f741b4c788dde052051910b27391b1/week2/fixtures/checkout_calls.py#L9) | No matching incident |
+
+Hosted chat reviews evidence without a generative model. PR dry runs use read-only GitHub requests for `rajesamp/CRA2` and match verified changes against bundled incident records. Current production settings and deployment impact are unknown. [Local citation test evidence](https://github.com/rajesamp/CRA2/blob/fa3f771b0369c67dc4749b24ac1722264f5ea157/intent/pr-diff-dry-run/signed-chat-citations.json)
 
 ## Run a sample review locally
 
