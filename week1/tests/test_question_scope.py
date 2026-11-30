@@ -37,7 +37,7 @@ def test_unrelated_or_unsupported_request_has_only_the_repository_response(
     answer, trace = local_response(question, history, mode)
     assert answer == (
         "That's outside CRA2's scope \u2014 CRA2 assesses software-change risk. "
-        "See [how CRA2 works](https://github.com/rajesamp/CRA2/blob/main/docs/architecture-overview.md)."
+        "Ask **What is CRA2?** for an overview, or read the [CRA2 README](https://github.com/rajesamp/CRA2#readme)."
     )
     assert trace == {
         "scope": "non_cra2",
