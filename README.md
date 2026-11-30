@@ -2,7 +2,7 @@
 
 CRA2 helps DevOps teams review a proposed change before deployment. It connects a change to source lines, historical incidents and rollback questions so the reviewer can see which risks have evidence and which still need investigation. A human makes the release decision.
 
-[Open the public demo introduction](https://change-risk-advisor-x43nxvhq5q-uw.a.run.app). The Cloud Run workspace behind Google sign-in is owner-only. The owner can share the signed-in workspace during a walkthrough.
+[Open the public CRA page](https://change-risk-advisor-2.cloud.run/). The Cloud Run workspace behind Google sign-in is owner-only. The owner can share the signed-in workspace during a walkthrough.
 
 ## What the demo shows
 
