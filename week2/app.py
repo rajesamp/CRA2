@@ -206,7 +206,7 @@ def langsmith_view(turn=None, traces=None):
         except ValueError:
             status = {"status": "unavailable"}
     messages = {
-        "not_configured": "LangSmith setup is required. Follow the local **week2/LANGSMITH.md** guide, then restart CRA2.",
+        "not_configured": "LangSmith tracing is off. Session metrics are available below.",
         "ready": "Tracing is configured. Ask a question to create a trace.",
         "queued": "Uploading this turn to LangSmith…",
         "resolving_link": "Trace submitted to LangSmith. Resolving its private link…",
