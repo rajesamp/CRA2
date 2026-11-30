@@ -1,0 +1,31 @@
+{
+  "repository": "rajesamp/CRA2",
+  "number": 47,
+  "base": "9eb48313be221891387a41034f35a03fbc17280c",
+  "merge_base": "c88998697da2c1e4bdffd9d5acde28337906f3ea",
+  "head": "591815c0db63996d4ba135cea0cf37a65629e6bf",
+  "changed_files": [
+    "Containerfile",
+    "evaluation/answer_browser.cjs",
+    "evaluation/probe_dry_run_browser.py",
+    "week2/README.md",
+    "week2/app.py",
+    "week2/dry_run.py",
+    "week2/fixtures/checkout_calls.py",
+    "week2/tests/test_dry_run.py",
+    "week2/workflow.py"
+  ],
+  "file_count": 9,
+  "status": "added",
+  "merge_base_blob": null,
+  "head_blob": "64555dedf1e4ea05b482864a10086422d7eebf43",
+  "patch": "@@ -0,0 +1,9 @@\n+\"\"\"Synthetic checkout source for the read-only chat preview. Both APIs use milliseconds.\"\"\"\n+\n+\n+def authorize_order(gateway, order):\n+    return gateway.authorize(order, timeout_ms=400_000)\n+\n+\n+def cache_quote(cache, key, quote):\n+    cache.set(key, quote, ttl_ms=400_000)\n",
+  "before": null,
+  "after": {
+    "revision": "591815c0db63996d4ba135cea0cf37a65629e6bf",
+    "path": "week2/fixtures/checkout_calls.py",
+    "mode": "100644",
+    "blob": "64555dedf1e4ea05b482864a10086422d7eebf43",
+    "source": "\"\"\"Synthetic checkout source for the read-only chat preview. Both APIs use milliseconds.\"\"\"\n\n\ndef authorize_order(gateway, order):\n    return gateway.authorize(order, timeout_ms=400_000)\n\n\ndef cache_quote(cache, key, quote):\n    cache.set(key, quote, ttl_ms=400_000)\n"
+  }
+}
