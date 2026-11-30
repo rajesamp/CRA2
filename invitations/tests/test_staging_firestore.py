@@ -6,11 +6,13 @@ import json
 import os
 import subprocess
 import sys
-from threading import Barrier
+from threading import Barrier, Lock
 from urllib.parse import urlsplit
 from uuid import uuid4
 
 import pytest
+from google.api_core.exceptions import Aborted
+from google.cloud.firestore_v1.batch import WriteBatch
 
 from invitations.staging.firestore_sessions import FirestoreSessions
 from invitations.staging.google import Denied, TOKEN_ENDPOINT
@@ -132,20 +134,35 @@ def test_expiry_is_immediate_even_if_emulator_has_not_deleted_records(store, pro
     assert store()._ref(established).get(timeout=5).exists
 
 
-def test_callback_race_and_replay_use_one_token_exchange(store, provider):
+def _assert_callback_race(store, provider, monkeypatch, abort_on_batch_size):
+    exchanges = provider.calls.count(TOKEN_ENDPOINT)
     with client(SETTINGS, store(), provider) as before:
         params = provider.issue(start(before))
         pending = before.cookies[COOKIE]
 
     ready = Barrier(2, timeout=10)
+    lock = Lock()
+    aborted = False
+    commit = WriteBatch.commit
+
+    def commit_with_contention(batch, *args, **kwargs):
+        nonlocal aborted
+        with lock:
+            if not aborted and len(batch) == abort_on_batch_size:
+                aborted = True
+                raise Aborted("Synthetic Firestore write contention")
+        return commit(batch, *args, **kwargs)
 
     def attempt():
         database = store()
         read = database._read
+        synchronized = False
 
         def read_pending_together(document):
+            nonlocal synchronized
             snapshot = read(document)
-            if snapshot.exists and snapshot.get("phase") == "pending":
+            if not synchronized and snapshot.exists and snapshot.get("phase") == "pending":
+                synchronized = True
                 ready.wait()
             return snapshot
 
@@ -154,12 +171,23 @@ def test_callback_race_and_replay_use_one_token_exchange(store, provider):
             browser.cookies.set(COOKIE, pending, domain=COOKIE_HOST)
             return callback(browser, params).status_code
 
-    with ThreadPoolExecutor(max_workers=2) as pool:
-        assert sorted(pool.map(lambda _: attempt(), range(2))) == [303, 403]
+    with monkeypatch.context() as patch:
+        if abort_on_batch_size is not None:
+            patch.setattr(WriteBatch, "commit", commit_with_contention)
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            assert sorted(pool.map(lambda _: attempt(), range(2))) == [303, 403]
+    assert aborted == (abort_on_batch_size is not None)
     with client(SETTINGS, store(), provider) as restarted:
         restarted.cookies.set(COOKIE, pending, domain=COOKIE_HOST)
         assert callback(restarted, params).status_code == 403
-    assert provider.calls.count(TOKEN_ENDPOINT) == 1
+    assert provider.calls.count(TOKEN_ENDPOINT) == exchanges + 1
+
+
+def test_callback_race_and_replay_use_one_token_exchange(store, provider, monkeypatch):
+    # Preserve the real unmodified emulator race, then force one abort at the
+    # two-document session rotation and at the single-document callback claim.
+    for abort_on_batch_size in (None, 2, 1):
+        _assert_callback_race(store, provider, monkeypatch, abort_on_batch_size)
 
 
 def test_interrupted_claim_cannot_replay_and_expired_claim_cannot_bind(store, provider):

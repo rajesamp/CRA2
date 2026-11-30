@@ -5,7 +5,7 @@ from datetime import UTC, datetime, timedelta
 import secrets
 import time
 
-from google.api_core.exceptions import FailedPrecondition, GoogleAPICallError, NotFound, RetryError
+from google.api_core.exceptions import Aborted, FailedPrecondition, GoogleAPICallError, NotFound, RetryError
 from google.cloud import firestore
 from google.cloud.firestore_v1.base_query import FieldFilter
 
@@ -24,6 +24,17 @@ def storage_errors(*, stale_is_denied=False):
         if stale_is_denied and isinstance(exc, (FailedPrecondition, NotFound)):
             raise Denied() from None
         raise Unavailable() from None
+
+
+def _callback_write(write):
+    """Retry only a definite abort; the write must re-read and revalidate."""
+    with storage_errors(stale_is_denied=True):
+        try:
+            return write()
+        except Aborted:
+            # The server rejected the commit. Do not retry ambiguous failures
+            # (such as deadline exceeded) or any part of the OAuth exchange.
+            return write()
 
 
 class FirestoreSessions:
@@ -75,12 +86,13 @@ class FirestoreSessions:
         if not sid:
             raise Denied()
         document = self._ref(sid)
-        snapshot = self._read(document)
-        row = snapshot.to_dict()
-        if not self._active(row, "pending") or row["state"] != digest(state):
-            raise Denied()
-        version = self._version(snapshot)
-        with storage_errors(stale_is_denied=True):
+
+        def claim():
+            snapshot = self._read(document)
+            row = snapshot.to_dict()
+            if not self._active(row, "pending") or row["state"] != digest(state):
+                raise Denied()
+            version = self._version(snapshot)
             if (row["principal"], row["scope"]) != (principal, scope):
                 document.delete(option=version, retry=None, timeout=RPC_TIMEOUT)
                 raise Denied()
@@ -96,26 +108,31 @@ class FirestoreSessions:
                 retry=None,
                 timeout=RPC_TIMEOUT,
             )
-        return row["nonce"], row["verifier"]
+            return row["nonce"], row["verifier"]
+
+        return _callback_write(claim)
 
     def establish(self, previous, principal, scope):
         sid = secrets.token_urlsafe(32)
         document = self._ref(previous)
-        snapshot = self._read(document)
-        row = snapshot.to_dict()
-        if not self._active(row, "exchanging") or (row["principal"], row["scope"]) != (principal, scope):
-            raise Denied()
-        batch = self.client.batch()
-        batch.create(self._ref(sid), {
-            "principal": principal,
-            "scope": scope,
-            "bound_scope": scope,
-            "phase": "bound",
-            "expires_at": self._now() + timedelta(seconds=SESSION_SECONDS),
-        })
-        batch.delete(document, option=self._version(snapshot))
-        with storage_errors(stale_is_denied=True):
+
+        def rotate():
+            snapshot = self._read(document)
+            row = snapshot.to_dict()
+            if not self._active(row, "exchanging") or (row["principal"], row["scope"]) != (principal, scope):
+                raise Denied()
+            batch = self.client.batch()
+            batch.create(self._ref(sid), {
+                "principal": principal,
+                "scope": scope,
+                "bound_scope": scope,
+                "phase": "bound",
+                "expires_at": self._now() + timedelta(seconds=SESSION_SECONDS),
+            })
+            batch.delete(document, option=self._version(snapshot))
             batch.commit(retry=None, timeout=RPC_TIMEOUT)
+
+        _callback_write(rotate)
         return sid
 
     def bound(self, sid, principal, scope):
