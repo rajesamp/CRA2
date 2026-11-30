@@ -4,6 +4,8 @@ CRA2 helps DevOps teams review a proposed change before deployment. It connects 
 
 [Open the public CRA page](https://change-risk-advisor-2.cloud.run/). The Cloud Run workspace behind Google sign-in is owner-only. The owner can share the signed-in workspace during a walkthrough.
 
+Read the ten-part engineering series for the build, Cloud Run deployment, recovery rehearsals, and billing breakdown. [Shipping agentic AI with CRA2](docs/shipping-agentic-ai-with-cra2.md)
+
 ## What the demo shows
 
 | In the hosted workspace | What to try |
