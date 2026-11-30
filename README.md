@@ -8,13 +8,14 @@ CRA2 helps DevOps teams review a proposed change before deployment. It connects 
 
 | In the hosted workspace | What to try |
 | --- | --- |
-| Read-only code review | Ask `Dry run changing the payment deadline from 400s to 40ms.` Then ask `Dry run changing the cache expiry from 400s to 40ms.` Both shrink by 99.99%. Each answer identifies its line in the bundled checkout example. Only the payment cut cites the synthetic incident CX-101. That incident recorded a different cut, from 4 s to 400 ms. |
+| Live GitHub PR dry run | In owner-only chat, enter `Dry run PR #47` or paste `https://github.com/rajesamp/CRA2/pull/47`. CRA2 reads the public PR, shows the reviewed commit and file coverage, and links supported checkout timing changes to their exact source lines. |
+| Bundled checkout example | Ask `Dry run changing the payment deadline from 400s to 40ms.` Then ask `Dry run changing the cache expiry from 400s to 40ms.` Both shrink by 99.99%. Each answer identifies its line in the bundled checkout example. Only the payment cut cites the synthetic incident CX-101. That incident recorded a different cut, from 4 s to 400 ms. |
 | Incident history and rollback | In **Incidents & rollback**, review the inventory column rename. Inspect which callers depend on the service, which recovery checks are missing, and what the evidence supports across technical, operational, business, and security and compliance risks. |
 | Guardrail activity | After a review, open **Guardrail activity** to see which NeMo checks ran on the request, retrieved evidence and answer in that session. |
 
-The hosted chat uses local evidence without a generative model. Its examples describe recorded conditions. Current production settings and deployment impact are unknown. [Hosted checkout example](https://github.com/rajesamp/CRA2/blob/591815c0db63996d4ba135cea0cf37a65629e6bf/week2/fixtures/checkout_calls.py#L5) · [CX-101 incident record](https://github.com/rajesamp/CRA2/blob/591815c0db63996d4ba135cea0cf37a65629e6bf/data/incidents.json#L2)
+In the live review of PR #47, the checkout fixture was the one supported file among nine changed files. Both the payment deadline and cache expiry were added at 400,000 ms. Neither had a previous value, so neither finding cited an incident. [Payment deadline, line 5](https://github.com/rajesamp/CRA2/blob/591815c0db63996d4ba135cea0cf37a65629e6bf/week2/fixtures/checkout_calls.py#L5) · [Cache expiry, line 9](https://github.com/rajesamp/CRA2/blob/591815c0db63996d4ba135cea0cf37a65629e6bf/week2/fixtures/checkout_calls.py#L9)
 
-**Local PR pilot.** In signed local testing, `Dry run PR #47` read a real GitHub diff and linked to both added defaults. A separate test using unpublished commits changed both values and verified the old and new source lines. Only the payment finding cited CX-101. This PR command is local-only. [Published offline pilot and evidence](https://github.com/rajesamp/CRA2/blob/de6e68359e9ff5315c59479fff0734f8be5c6a32/intent/pr-diff-dry-run/intent.md)
+Hosted chat reviews evidence without a generative model. PR dry runs use read-only GitHub requests for `rajesamp/CRA2` and match verified changes against bundled incident records. Current production settings and deployment impact are unknown. [CX-101 incident record](https://github.com/rajesamp/CRA2/blob/591815c0db63996d4ba135cea0cf37a65629e6bf/data/incidents.json#L2) · [Local citation test evidence](https://github.com/rajesamp/CRA2/blob/fa3f771b0369c67dc4749b24ac1722264f5ea157/intent/pr-diff-dry-run/signed-chat-citations.json)
 
 ## Run a sample review locally
 
