@@ -20,6 +20,10 @@ async function main() {
     await page.goto(origin, {waitUntil: "domcontentloaded"});
     if (operation === "release") {
       const label = page.locator("#cra2-release");
+      await page.getByRole("tab", {name: "Welcome", exact: true}).waitFor();
+      if (await label.isVisible()) throw new Error("Release label is visible on Welcome");
+      await page.getByRole("tab", {name: "LangSmith", exact: true}).click();
+      await page.getByText("Release details", {exact: true}).click();
       await label.waitFor({state: "visible"});
       console.log(JSON.stringify({text: (await label.innerText()).trim()}));
       return;

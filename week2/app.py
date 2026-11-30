@@ -376,7 +376,6 @@ def build_app(*, memory_store=None, abuse_gate=None, identity_resolver=None, mem
 
     with gr.Blocks(title="CRA2 · Change risk advisor", analytics_enabled=False) as demo:
         gr.Markdown("### CRA · Change Risk Advisor")
-        gr.Markdown(release_label(), elem_id="cra2-release")
         if local_capacity is not None:
             gr.HTML('<p id="cra2-capacity-message" role="alert" hidden></p>', js_on_load=None)
         session_id = gr.State(value=lambda: uuid4().hex)
@@ -401,7 +400,6 @@ def build_app(*, memory_store=None, abuse_gate=None, identity_resolver=None, mem
             with gr.Tab("Change Risk Advisor", id="review"):
                 with gr.Column() as conversation:
                     mode = gr.State(value="Local evidence only")
-                    gr.Markdown("**Local evidence only** · Reviews recorded evidence without a generative LLM.")
             with gr.Tab("Incidents & rollback", id="recovery"):
                 gr.Markdown("## Incident history & rollback analysis\n\n"
                             "**Prototype · bundled records only.** Find related incidents, inspect potential caller exposure "
@@ -438,6 +436,8 @@ def build_app(*, memory_store=None, abuse_gate=None, identity_resolver=None, mem
                 with gr.Accordion("Session metrics", open=False):
                     dashboard_refresh = gr.Button("Refresh run dashboard")
                     dashboard = gr.Markdown("Run a query to view this session's metrics.",elem_id="run-dashboard")
+                with gr.Accordion("Release details", open=False):
+                    gr.Markdown(release_label(), elem_id="cra2-release")
         with conversation:
             cache_status = gr.Markdown("**Last request cache:** no lookup yet", elem_id="cache-status")
             notice = gr.HTML(visible=False, elem_id="security-notice")
