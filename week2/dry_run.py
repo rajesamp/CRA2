@@ -83,13 +83,9 @@ class Preview:
     evidence: tuple = ()
 
     def render(self):
+        """Render a public summary; raw supporting evidence stays in the trace."""
         lines = [self.message]
         if self.evidence:
-            site, *incidents = self.evidence
-            lines.append(f"Synthetic checkout source at `{site['chunk_id']}`\n\n`{site['text']}`")
-            for incident in incidents:
-                lines.append(f"The synthetic incident at `{incident['chunk_id']}` records the following.\n\n"
-                             f"{incident['text'].rstrip('.')}.")
             lines.append("Production settings and latency are unknown.")
         return "\n\n".join(lines)
 
@@ -117,7 +113,7 @@ def inspect_change(text):
         return Preview(change + " These durations are equivalent.", (site,))
     shorter = after < before
     percent = abs(after - before) * 100 / before
-    change += f" The interval is {display(percent.quantize(Decimal('0.000001')))}% {'shorter' if shorter else 'longer'}."
+    change += f" {display(percent.quantize(Decimal('0.000001')))}% {'shorter' if shorter else 'longer'}."
     evidence = [site]
     if target == "cache expiry":
         effect = ("Entries expire sooner. Check the cache hit rate and load on the backing service." if shorter
@@ -127,8 +123,8 @@ def inspect_change(text):
         incident = payment_precedent()
         if incident:
             evidence.append(incident)
-        effect = ("Checkout could stop waiting while the gateway is still authorizing a charge. "
-                  "Check late authorizations against completed orders before rollout.")
+        effect = ("Checkout could time out before payment completes. "
+                  "Check that late authorizations are matched to orders.")
         if incident is None:
             effect += " No matching payment incident was verified."
     else:

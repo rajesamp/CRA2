@@ -1,6 +1,7 @@
 """The time delta alone cannot establish a payment incident match."""
 import pytest
 
+from cra2.advisor import ADVISORY
 from week2 import dry_run
 from week2.workflow import respond
 
@@ -27,15 +28,44 @@ def test_guarded_chat_uses_only_the_current_call_site(target, call, other, monke
     assert dry_run.SOURCE.read_bytes() == before
     line, = [i for i, text in enumerate(before.decode().splitlines(), 1) if call + "(" in text]
     citation = f"{dry_run.SOURCE_ID}:{line}"
-    assert trace["retrieved"][0]["chunk_id"] == citation and citation in answer
+    assert trace["retrieved"][0]["chunk_id"] == citation
     assert trace["retrieved"][0]["text"] in before.decode().splitlines()[line-1]
-    assert call in answer and other not in answer
+    assert call in trace["retrieved"][0]["text"] and other not in trace["retrieved"][0]["text"]
+    assert all(row["chunk_id"] not in answer and row["text"] not in answer for row in trace["retrieved"])
+    assert all(detail not in answer for detail in (call, other, "week2/", "data/", "CX-101", "`"))
+    assert len(answer.split()) < 75 and answer.count(ADVISORY) == 1
     assert "400,000 ms → 40 ms" in answer and "99.99% shorter" in answer
     if target == "payment deadline":
-        assert "4 s to 400 ms" in answer and "charged with no order" in answer
+        assert "time out before payment completes" in answer and "late authorizations" in answer
+        assert "4 s to 400 ms" in trace["retrieved"][1]["text"]
+        assert "charged with no order" in trace["retrieved"][1]["text"]
+        assert "4 s to 400 ms" not in answer
         assert [row["chunk_id"] for row in trace["retrieved"]] == [citation, "data/incidents.json#CX-101"]
     else:
+        assert "Entries expire sooner" in answer and "cache hit rate" in answer
         assert "CX-101" not in answer and len(trace["retrieved"]) == 1
+
+
+@pytest.mark.parametrize("proposal,evidence_count,explanation", [
+    ("payment deadline from 400s to 40ms", 2, "time out before payment completes"),
+    ("cache expiry from 400s to 40ms", 1, "Entries expire sooner"),
+    ("payment deadline from 4s to 40ms", 1, "Confirm the baseline"),
+    ("payment deadline from 400s to 401s", 1, "Checkout can wait longer"),
+    ("payment deadline from 400s to 400000ms", 1, "These durations are equivalent"),
+])
+def test_chat_answer_is_brief_and_keeps_supporting_evidence_in_trace(proposal, evidence_count, explanation, tmp_path):
+    from week2.app import ui_reply
+    from week2.memory import MemoryStore
+
+    answer, _, trace = ui_reply("Dry run " + proposal, [], "Local evidence only", "dry-run-presentation",
+        memory_store=MemoryStore(tmp_path / "memory.sqlite3"), dry_run_owner=True)
+    assert trace["status"] == "dry_run" and len(trace["retrieved"]) == evidence_count
+    assert all(row["chunk_id"] not in answer and row["text"] not in answer for row in trace["retrieved"])
+    assert all(detail not in answer for detail in ("gateway.authorize", "cache.set", "week2/", "data/", "CX-101", "`"))
+    assert len(answer.split()) < 75 and answer.count(ADVISORY) == 1
+    assert explanation in answer
+    assert "Production settings and latency are unknown." in answer
+    assert trace["response_details"] == answer
 
 
 def test_unsigned_route_does_not_open_any_source(monkeypatch):

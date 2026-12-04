@@ -36,8 +36,13 @@ def verify(temp, *, capacity=False):
                     assert result["submitted"] == prompt
                 answer = result["text"]
                 number, = [n for n, line in enumerate(lines, 1) if call + "(" in line]
-                assert f"{SOURCE_ID}:{number}" in answer and lines[number-1].strip().removeprefix("return ") in answer, answer
-                assert other not in answer and ("CX-101" in answer) == (target == "payment deadline"), answer
+                assert f"{SOURCE_ID}:{number}" not in answer and lines[number-1].strip().removeprefix("return ") not in answer, answer
+                assert all(detail not in answer for detail in (call, other, "week2/", "data/", "CX-101", "4 s to 400 ms")), answer
+                assert len(answer.split()) < 75, answer
+                if target == "payment deadline":
+                    assert "time out before payment completes" in answer and "late authorizations" in answer, answer
+                else:
+                    assert "Entries expire sooner" in answer, answer
                 assert "400,000 ms → 40 ms" in answer and "99.99%" in answer, answer
                 results[target] = answer
     return {"anonymous_http": 401, "uninvited_http": 403, "visible_chat": results}
