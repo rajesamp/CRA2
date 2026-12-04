@@ -5,13 +5,14 @@ FROM cgr.dev/chainguard/wolfi-base@sha256:2c12da5496e21e99003b3db3b9246f025e53d5
 USER 0
 # Direct and resolved package versions from the verified Wolfi candidate.
 RUN ["/sbin/apk", "add", "--no-cache", \
-    "gdbm=1.26-r10", "glibc-2.44=2.44-r25", \
-    "glibc-2.44-locale-posix=2.44-r25", "ld-linux-2.44=2.44-r25", "libcrypt1-2.44=2.44-r25", \
+    "gdbm=1.26-r10", "glibc-2.44=2.44-r30", \
+    "glibc-2.44-locale-posix=2.44-r30", "ld-linux-2.44=2.44-r30", "libcrypt1-2.44=2.44-r30", \
     "libbz2-1=1.0.8-r31", "libexpat1=2.11.0-r0", \
     "libffi=3.8.1-r0", "libgomp=16.2.0-r4", \
     "libstdc++=16.2.0-r4", "libuuid=2.42.4-r3", \
     "mpdecimal=4.0.1-r6", "ncurses-terminfo-base=6.6.20261114-r0", \
     "ncurses=6.6.20261114-r0", "py3-pip-wheel=26.2.2-r3", \
+    "openssl-4.0-libcrypto=4.0.4-r0", "openssl-4.0-libssl=4.0.4-r0", \
     "python-3.13-base=3.13.18_git20261115-r1", "python-3.13=3.13.18_git20261115-r1", \
     "readline=8.3-r4", "sqlite-libs=3.54.1-r0", \
     "xz=5.8.4-r2"]
