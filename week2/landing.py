@@ -4,8 +4,8 @@ import re
 from pathlib import Path
 from urllib.parse import urlsplit
 
-from fastapi import FastAPI
-from fastapi.responses import HTMLResponse, RedirectResponse, Response
+from fastapi import FastAPI, HTTPException
+from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse, Response
 import uvicorn
 
 from week2.welcome import ROADMAP
@@ -13,6 +13,12 @@ from week2.welcome import ROADMAP
 ASSETS = Path(__file__).with_name("signin")
 STYLE = (ASSETS / "screen.css").read_text(encoding="utf-8")
 PAGE = (ASSETS / "index.html").read_text(encoding="utf-8").replace("<!-- roadmap -->", ROADMAP)
+TOUR = Path(__file__).with_name("tour")
+INTRO = (TOUR / "index.html").read_text(encoding="utf-8")
+PUBLIC_ASSETS = {
+    "tour.css": "text/css", "build.css": "text/css",
+    "tour.js": "text/javascript", "build.js": "text/javascript", "signal.js": "text/javascript",
+}
 
 
 def app_url(value):
@@ -35,16 +41,31 @@ def create_app(target=None):
     @api.middleware("http")
     async def headers(request, call_next):
         response = await call_next(request)
+        intro = request.url.path == "/"
+        policy = "default-src 'none'; style-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+        if intro:
+            policy += "; script-src 'self'; img-src data:"
         response.headers.update({
-            "Content-Security-Policy": "default-src 'none'; style-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+            "Content-Security-Policy": policy,
             "X-Content-Type-Options": "nosniff", "Referrer-Policy": "no-referrer",
             "X-Frame-Options": "DENY", "X-Robots-Tag": "noindex, nofollow",
             "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
-            "Cache-Control": "public, max-age=300" if request.url.path in {"/", "/styles.css"} else "no-store"})
+            "Cache-Control": "no-cache" if request.url.path.startswith("/intro-assets/") else
+                             "public, max-age=300" if request.url.path in {"/login", "/styles.css"} else "no-store"})
         return response
 
     @api.api_route("/", methods=["GET", "HEAD"], response_class=HTMLResponse)
     def intro():
+        return INTRO
+
+    @api.api_route("/intro-assets/{asset}", methods=["GET", "HEAD"])
+    def intro_asset(asset: str):
+        if asset not in PUBLIC_ASSETS:
+            raise HTTPException(status_code=404)
+        return FileResponse(TOUR / asset, media_type=PUBLIC_ASSETS[asset])
+
+    @api.api_route("/login", methods=["GET", "HEAD"], response_class=HTMLResponse)
+    def login():
         return PAGE
 
     @api.get("/styles.css")

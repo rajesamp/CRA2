@@ -15,7 +15,7 @@ def test_start_screen_offers_only_the_configured_google_flow():
             elements.append((tag, dict(attrs)))
 
     elements = []
-    Screen().feed(TestClient(create_app(TARGET)).get("/").text)
+    Screen().feed(TestClient(create_app(TARGET)).get("/login").text)
     assert [attrs.get("href") for tag, attrs in elements if tag == "a"] == ["/signin"]
     assert [attrs.get("href") for tag, attrs in elements if tag == "link"] == ["/styles.css"]
     assert all(tag not in {"form", "input", "script", "iframe"} for tag, _ in elements)
@@ -23,7 +23,7 @@ def test_start_screen_offers_only_the_configured_google_flow():
 
 def test_public_intro_and_fixed_signin_have_no_private_content():
     client = TestClient(create_app(TARGET))
-    page = client.get("/")
+    page = client.get("/login")
     assert page.status_code == 200 and "Sign in with Google" in page.text
     assert "Understand the change" in page.text and "Dry run PR #52" in page.text
     assert page.text.count('class="cra-version">Planned') == 2
@@ -35,6 +35,23 @@ def test_public_intro_and_fixed_signin_have_no_private_content():
     assert redirect.status_code == 303 and redirect.headers["location"] == TARGET
     assert redirect.headers["cache-control"] == "no-store"
     assert client.head("/").status_code == 200
+
+
+def test_homepage_enables_the_build_and_offers_a_direct_signin_screen():
+    client = TestClient(create_app(TARGET))
+    page = client.get("/")
+    assert page.status_code == 200 and '<html lang="en" data-cra2-intro>' in page.text
+    assert 'data-intro-skip href="/login"' in page.text and 'content="0;url=/login"' in page.text
+    assert "script-src 'self'" in page.headers["content-security-policy"]
+    assert "script-src" not in client.get("/login").headers["content-security-policy"]
+    for asset in ("tour.js", "build.js", "signal.js", "tour.css", "build.css"):
+        path = "/intro-assets/" + asset
+        assert path in page.text
+        result = client.get(path)
+        assert result.status_code == 200 and result.content
+        assert ("javascript" if asset.endswith(".js") else "text/css") in result.headers["content-type"]
+    assert client.get("/intro-assets/index.html").status_code == 404
+    assert client.get("/intro-assets/landing.py").status_code == 404
 
 
 @pytest.mark.parametrize("path", ["/config", "/users", "/docs", "/openapi.json", "/gradio_api/queue/join",
