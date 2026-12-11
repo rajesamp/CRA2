@@ -25,10 +25,14 @@ async function main() {
       return;
     }
     if (operation === "intro") {
+      const intro = await page.content();
+      const introLabels = await page.locator("#cra2-release").count();
+      await page.locator("header a[data-intro-skip]").click();
+      await page.waitForURL(new URL("/login", origin).href);
       await page.getByRole("link", {name: /Sign in with Google/}).waitFor();
-      const html = await page.content();
-      console.log(JSON.stringify({private_content: config.canaries.some(value => html.includes(value)),
-        protected_label: await page.locator("#cra2-release").count()}));
+      const login = await page.content();
+      console.log(JSON.stringify({private_content: config.canaries.some(value => intro.includes(value) || login.includes(value)),
+        protected_label: introLabels + await page.locator("#cra2-release").count()}));
       return;
     }
     const chat = operation === "chat" || operation === "workspace_chat";
