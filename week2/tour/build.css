@@ -1,0 +1,140 @@
+/* The cursor tip and each reveal share a scene-relative coordinate system. */
+.signal-surface {
+  position: absolute;
+  inset: 0;
+}
+
+.scene.is-building {
+  position: relative;
+  isolation: isolate;
+  --trace-color: #ff9565;
+  --evidence-color: #86dec1;
+  --review-color: #c3a9ff;
+}
+
+.build-layer {
+  position: absolute;
+  z-index: 6;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  user-select: none;
+}
+
+.agent-cursor[data-role="trace"], [data-build^="trace "] { --agent-ink: var(--trace-color); }
+.agent-cursor[data-role="evidence"], [data-build^="evidence "] { --agent-ink: var(--evidence-color); }
+.agent-cursor[data-role="review"], [data-build^="review "] { --agent-ink: var(--review-color); }
+
+.agent-cursor {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 89px;
+  height: 32px;
+  opacity: 0;
+  visibility: hidden;
+  color: var(--agent-ink);
+  pointer-events: none;
+  will-change: transform;
+}
+
+.agent-cursor.is-active {
+  opacity: 1;
+  visibility: visible;
+}
+
+.agent-cursor::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 15px;
+  height: 18px;
+  background: currentColor;
+  clip-path: polygon(0 0, 100% 57%, 54% 64%, 34% 100%);
+}
+
+.agent-cursor span {
+  position: absolute;
+  top: 12px;
+  left: 10px;
+  padding: 3px 7px 4px;
+  background: var(--agent-ink);
+  border-radius: 0 3px 3px 3px;
+  color: #151a18;
+  box-shadow: 0 2px 4px #10120f70;
+  font: 650 10px/1.15 var(--mono);
+  letter-spacing: .025em;
+  white-space: nowrap;
+}
+
+.agent-cursor.is-flipped::before { left: auto; right: 0; transform: scaleX(-1); }
+.agent-cursor.is-flipped span { left: auto; right: 10px; border-radius: 3px 0 3px 3px; }
+
+@media (prefers-reduced-motion: no-preference) {
+  ::highlight(cra2-unwritten) { color: transparent; text-shadow: none; }
+  .is-building .build-typing[data-build-state="working"] { clip-path: var(--type-mask, none); }
+  .scene.is-building.entering .scene-copy,
+  .scene.is-building.entering .exhibit {
+    animation: none;
+  }
+
+  /* A hidden element still reserves its final dimensions. Its drafting marks
+     can be drawn with a pseudo-element without exposing any child content. */
+  .is-building :where([data-build-state="queued"], [data-build-state="working"]):not(:where(canvas, .figure-id, .signal-surface)) {
+    position: relative;
+  }
+
+  .is-building [data-build-state="queued"] {
+    visibility: hidden;
+  }
+
+  .is-building [data-build-state="queued"]::after {
+    content: "";
+    display: block;
+    visibility: visible;
+    pointer-events: none;
+    position: absolute;
+    z-index: 3;
+    inset: 0;
+    width: auto;
+    height: auto;
+    opacity: .47;
+    color: var(--agent-ink);
+    border: 1px dashed color-mix(in srgb, currentColor 30%, transparent);
+    background:
+      linear-gradient(currentColor, currentColor) left top / 8px 1px,
+      linear-gradient(currentColor, currentColor) left top / 1px 5px,
+      linear-gradient(currentColor, currentColor) right bottom / 8px 1px,
+      linear-gradient(currentColor, currentColor) right bottom / 1px 5px;
+    background-repeat: no-repeat;
+  }
+
+  .is-building [data-build-state="working"]:not(.signal-surface, .build-typing) {
+    clip-path: inset(-.12em calc(100% - var(--build-fill)) -.16em -.08em);
+  }
+
+  .is-building [data-build-state="working"]:not(.signal-surface, .build-typing)::after {
+    content: "";
+    display: block;
+    position: absolute;
+    pointer-events: none;
+    z-index: 3;
+    top: 0;
+    bottom: 0;
+    left: calc(var(--build-fill) - 8px);
+    width: 8px;
+    border-right: 1px solid var(--agent-ink);
+    background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--agent-ink) 23%, transparent));
+  }
+}
+
+@media (max-width: 680px) {
+  .agent-cursor { width: 76px; height: 27px; }
+  .agent-cursor::before { width: 11px; height: 14px; }
+  .agent-cursor span { left: 8px; top: 9px; padding: 3px 5px; font-size: 9px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .build-layer { display: none; }
+}

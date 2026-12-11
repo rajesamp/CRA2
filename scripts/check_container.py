@@ -55,6 +55,11 @@ print(json.dumps({'health_status': 200, 'unsigned_identity_routes': results,
 LANDING_HTTP = """import json, urllib.request, urllib.error
 base='http://127.0.0.1:8087'
 with urllib.request.urlopen(base+'/',timeout=2) as response:
+    intro=response.read().decode()
+    assert response.status==200 and 'data-cra2-intro' in intro and 'href="/login"' in intro
+    assert 'Logged in users' not in intro and '@' not in intro
+    assert 'set-cookie' not in response.headers
+with urllib.request.urlopen(base+'/login',timeout=2) as response:
     page=response.read().decode()
     assert response.status==200 and 'Sign in with Google' in page
     assert 'Logged in users' not in page and '@' not in page
