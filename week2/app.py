@@ -25,7 +25,7 @@ from week2.workflow import load_copy, respond
 from week2.abuse import AbuseGate
 from week2.capacity import Busy, CapacityUnavailable, MAX_WAITING, QueuedReview, REVIEW_GROUP
 from week2.capacity_chat import CapacityChat
-from week2 import recovery_view
+from week2 import ops_recall, recovery_view
 from week2.owner_audit import OwnerAuditStore
 from week2.presence import principal_from_request
 from week2.guardrail_activity import (SessionActivity, admission_event, record_activity,
@@ -420,6 +420,17 @@ def build_app(*, memory_store=None, abuse_gate=None, identity_resolver=None, mem
                 recovery_run = gr.Button("Analyze recorded evidence", variant="primary")
                 recovery_receipt = gr.Textbox(visible=False)
                 gr.HTML(recovery_view.VIEW, css_template=RECOVERY_CSS, js_on_load=None, elem_id="recovery-report")
+            with gr.Tab("OpsRecall", id="opsrecall"):
+                gr.Markdown(ops_recall.INTRO)
+                recall_window = gr.Radio(
+                    choices=list(ops_recall.WINDOWS), value="incident", label="Evidence window",
+                    elem_id="opsrecall-window",
+                )
+                recall_report = gr.Markdown(ops_recall.render_replay("incident"), elem_id="opsrecall-report")
+                recall_window.input(
+                    ops_recall.render_replay, inputs=recall_window, outputs=recall_report,
+                    queue=False, api_name="opsrecall_replay", api_visibility="private",
+                )
             with gr.Tab("Guardrail activity", id="guardrails"):
                 guardrail_display = gr.HTML(SessionActivity().html(), css_template=GUARDRAIL_CSS,
                                             js_on_load=None, elem_id="guardrail-activity")

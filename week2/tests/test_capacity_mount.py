@@ -52,6 +52,19 @@ def owner_mount(identity, tmp_path):
         yield client, {"x-goog-iap-jwt-assertion": token(identity)}, path
 
 
+def test_opsrecall_replay_runs_behind_iap_without_using_review_slots(owner_mount):
+    client, headers, path = owner_mount
+    endpoint = "/gradio_api/run/opsrecall_replay"
+    body = {"data": ["remediation"], "session_hash": "opsrecall-test"}
+    assert client.post(endpoint, json=body).status_code == 401
+    response = client.post(endpoint, headers=headers, json=body)
+    assert response.status_code == 200, response.text
+    report, = response.json()["data"]
+    assert "**Verified fixed**" in report
+    assert "**Awaiting verification**" in report
+    assert not path.exists()
+
+
 def test_direct_recovery_quota_shared_across_tabs_at_the_authenticated_mount(owner_mount, monkeypatch):
     client, headers, path = owner_mount
     calls = []
