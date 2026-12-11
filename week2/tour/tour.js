@@ -4,6 +4,7 @@
   const publicIntro = document.documentElement.hasAttribute("data-cra2-intro");
   const seenKey = publicIntro ? "cra2:homepage-intro-seen:v1" : "cra2:tour-team-build:v1";
   const motion = matchMedia("(prefers-reduced-motion: reduce)");
+  const publicReplay = publicIntro && location.hash === "#build";
   const isEntrance = !location.hash || location.hash === "#home";
   const returning = performance.getEntriesByType("navigation")[0]?.type === "back_forward";
   let storage;
@@ -22,7 +23,7 @@
     window.location.replace("/login");
   }
 
-  if (publicIntro && (seen || motion.matches || returning)) {
+  if (publicIntro && !publicReplay && (seen || motion.matches || returning)) {
     signIn();
     return;
   }
@@ -308,16 +309,17 @@
     window.addEventListener("pagehide", () => { stopClock(); syncControls(); });
     motion.addEventListener("change", () => {
       if (!motion.matches) return;
-      if (publicIntro) signIn();
+      if (publicReplay) window.CRA2Build?.clear();
+      else if (publicIntro) signIn();
       else endBuild();
     });
     if (location.protocol === "file:") document.querySelector("[data-workspace]").href = "https://change-risk-advisor-2.cloud.run/signin";
 
     document.documentElement.classList.add("enhanced");
     syncLocation(true);
-    if (publicIntro && (!window.CRA2Build || motion.matches)) {
+    if (publicIntro && (!window.CRA2Build || (motion.matches && !publicReplay))) {
       signIn();
-    } else if (autoStart && !motion.matches && window.CRA2Build) {
+    } else if (autoStart && (publicReplay || !motion.matches) && window.CRA2Build) {
       rememberVisit();
       play();
     }

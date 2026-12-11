@@ -49,7 +49,10 @@ h1 span { color: #97bffe; }
   background: #f4f7fc; color: #1b2236; font-size: 15px; font-weight: 600; text-decoration: none;
 }
 .google:hover { background: #dbe8ff; }
-.google:focus-visible, summary:focus-visible { outline: 3px solid #8bbaff; outline-offset: 4px; }
+.google:focus-visible, .replay-intro:focus-visible, summary:focus-visible { outline: 3px solid #8bbaff; outline-offset: 4px; }
+.replay-intro { display: inline-block; margin-top: 12px; padding: 8px; color: #97bffe; font-size: 14px; text-underline-offset: 3px; }
+.replay-intro:hover { color: var(--head); }
+@media (scripting: none) { .replay-intro { display: none; } }
 .provider p { margin: 16px auto 0; max-width: 30ch; color: var(--muted); font-size: 13px; line-height: 1.55; }
 .notes { grid-area: notes; border-top: 1px solid #597397; padding-top: 18px; }
 .notes > p, .cra-roadmap p { font-size: 14px; line-height: 1.55; color: var(--muted); }
