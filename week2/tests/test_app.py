@@ -67,6 +67,21 @@ def test_projection_does_not_export_arbitrary_state():
     assert app.project_trace({"status": "ok", "raw_sdk": object(), "prompt": "private", "environment": "secret"}) == {"status": "ok"}
 
 
+def test_opsrecall_has_separate_tab_and_private_replay(tmp_path):
+    demo = app.build_app(memory_store=MemoryStore(tmp_path / "memory.sqlite3"))
+    try:
+        components = demo.config["components"]
+        assert any(c["props"].get("id") == "opsrecall" and c["props"].get("label") == "OpsRecall"
+                   for c in components)
+        report, = [c for c in components if c["props"].get("elem_id") == "opsrecall-report"]
+        assert "2 matched" in report["props"]["value"]
+        callback, = [fn for fn in demo.fns.values() if fn.api_name == "opsrecall_replay"]
+        assert callback.api_visibility == "private"
+        assert "**Verified fixed**" in callback.fn("remediation")
+    finally:
+        demo.close()
+
+
 def test_build_has_langsmith_trace_view_and_no_team_selector(tmp_path, monkeypatch):
     monkeypatch.setenv("CRA2_LANGSMITH_ENABLED", "false")
     demo = app.build_app(memory_store=MemoryStore(tmp_path / "memory.sqlite3"))
