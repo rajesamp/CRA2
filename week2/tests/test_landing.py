@@ -4,6 +4,7 @@ from html.parser import HTMLParser
 import pytest
 from fastapi.testclient import TestClient
 
+from week2 import ops_recall
 from week2.landing import create_app
 
 TARGET = "https://protected-synthetic.a.run.app/"
@@ -52,6 +53,27 @@ def test_homepage_enables_the_build_and_offers_a_direct_signin_screen():
         assert ("javascript" if asset.endswith(".js") else "text/css") in result.headers["content-type"]
     assert client.get("/intro-assets/index.html").status_code == 404
     assert client.get("/intro-assets/landing.py").status_code == 404
+
+
+@pytest.mark.parametrize("window", ["incident", "remediation"])
+def test_intro_replays_match_the_offline_opsrecall_workloads(window):
+    page = TestClient(create_app(TARGET)).get("/").text
+    assert f'href="#ops-{window}"' in page
+    scene = page.split(f'<section id="ops-{window}"', 1)[1].split("</section>", 1)[0]
+    assert "OpsRecall" in scene and "Synthetic" in scene
+    rows = scene.split('<ul class="workloads">', 1)[1].split("</ul>", 1)[0].split("</li>")[:-1]
+    for row, workload in zip(rows, ops_recall.SAMPLE_WORKLOADS, strict=True):
+        sample = getattr(workload, window)
+        ages = [minute.oldest_message_age_seconds for minute in sample.minutes]
+        outcome, _ = ops_recall.evaluate(sample)
+        if window == "remediation" and ops_recall.evaluate(workload.incident)[0] == "Matched":
+            outcome, _ = ops_recall.closure(workload.incident, sample)
+        assert f"<small>{sample.revision}</small>" in row and f"<strong>{outcome}</strong>" in row
+        if ages:
+            assert f'data-ages="{" ".join(map(str, ages))}"' in row
+            assert f"<b>{max(ages)}s</b>" in row
+        else:
+            assert "No data" in row
 
 
 @pytest.mark.parametrize("path", ["/config", "/users", "/docs", "/openapi.json", "/gradio_api/queue/join",
