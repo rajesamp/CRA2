@@ -9,14 +9,14 @@ from week2.landing import create_app
 TARGET = "https://protected-synthetic.a.run.app/"
 
 
-def test_start_screen_offers_only_the_configured_google_flow():
+def test_signin_offers_google_authentication_and_intro_replay():
     class Screen(HTMLParser):
         def handle_starttag(self, tag, attrs):
             elements.append((tag, dict(attrs)))
 
     elements = []
     Screen().feed(TestClient(create_app(TARGET)).get("/login").text)
-    assert [attrs.get("href") for tag, attrs in elements if tag == "a"] == ["/signin"]
+    assert [attrs.get("href") for tag, attrs in elements if tag == "a"] == ["/signin", "/#build"]
     assert [attrs.get("href") for tag, attrs in elements if tag == "link"] == ["/styles.css"]
     assert all(tag not in {"form", "input", "script", "iframe"} for tag, _ in elements)
 

@@ -39,6 +39,10 @@ async function main() {
       await page.waitForURL(new URL("/login", origin).href);
       await page.getByRole("link", {name: /Sign in with Google/}).waitFor();
       const login = await page.content();
+      await page.getByRole("link", {name: "Replay intro", exact: true}).click();
+      await page.locator("#overview.is-building").waitFor();
+      await page.locator("header a[data-intro-skip]").click();
+      await page.waitForURL(new URL("/login", origin).href);
       console.log(JSON.stringify({private_content: config.canaries.some(value => intro.includes(value) || login.includes(value)),
         protected_label: introLabels + await page.locator("#cra2-release").count()}));
       return;
