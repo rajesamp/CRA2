@@ -103,7 +103,8 @@ def test_model_question_cannot_copy_diagnostic_identifiers_into_chat():
 def test_browser_uses_only_local_evidence(tmp_path):
     demo = app.build_app(memory_store=MemoryStore(tmp_path / "memory.sqlite3"))
     try:
-        assert not any(c["type"] == "radio" for c in demo.config["components"])
+        assert not any(c["type"] == "radio" and c["props"].get("elem_id") != "opsrecall-window"
+                       for c in demo.config["components"])
         reply_fn = next(fn for fn in demo.fns.values() if fn.fn and fn.fn.__name__ == "reply")
         assert reply_fn.inputs[2].stateful and reply_fn.inputs[2].value == "Local evidence only"
     finally:

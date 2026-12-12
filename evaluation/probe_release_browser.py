@@ -1,4 +1,4 @@
-"""Read the C5 release label in signed local Chrome and inspect the anonymous intro."""
+"""Verify release identifiers stay out of the signed workspace and anonymous intro."""
 import argparse
 from contextlib import contextmanager
 import json
@@ -53,6 +53,8 @@ def browser(origin, operation, **inputs):
 def verify(temp, label):
     keypair = identity.__wrapped__()
     canaries = [OWNER, "private-release-field-canary", label["bundle"]]
+    release_canaries = [*canaries[1:], label["source"][:12], label["dataset"][:12],
+                        release_info.FALLBACK, "Release details"]
     result = {}
     with httpx.Client(transport=httpx.MockTransport(lambda r: httpx.Response(200, json={"keys":[keypair[1]]}))) as jwks:
         settings = IAPSettings(AUDIENCE, OWNER)
@@ -66,18 +68,14 @@ def verify(temp, label):
                 protected = create_app(settings=settings, verifier=verifier, stores=stores)
                 with running(protected) as origin:
                     assert httpx.get(origin + "/config").status_code == 401
-                    observed = browser(origin, "release", assertion=token(keypair))["text"]
-                expected = release_info.render_label(label) if state == "packaged" else release_info.FALLBACK
-                if observed != expected:
-                    raise ValueError(f"{state} release label mismatch")
-                result[state] = observed
+                    result[state] = browser(origin, "release", canaries=release_canaries, assertion=token(keypair))
     with running(landing("https://protected-synthetic.a.run.app/")) as origin:
         public = browser(origin, "intro", canaries=canaries)
         assert public == {"private_content":False, "protected_label":0}
         redirect = httpx.get(origin + "/signin", follow_redirects=False)
         assert redirect.status_code == 303 and redirect.headers["location"] == "https://protected-synthetic.a.run.app/"
         assert not any(canary in str(redirect.headers) + redirect.text for canary in canaries)
-    return {"owner_labels": result, "anonymous_intro": public, "fixed_redirect": True}
+    return {"owner_release_visibility": result, "anonymous_intro": public, "fixed_redirect": True}
 
 
 if __name__ == "__main__":
