@@ -34,6 +34,15 @@
   document.addEventListener("DOMContentLoaded", init, {once: true});
 
   function init() {
+    // Both replay windows use the same scale so the five one-minute samples
+    // can be compared directly against the 60-second target.
+    for (const chart of document.querySelectorAll("[data-ages]")) {
+      for (const age of chart.dataset.ages.split(" ")) {
+        const bar = document.createElement("i");
+        bar.style.setProperty("--seconds", age);
+        chart.append(bar);
+      }
+    }
     const scenes = [...document.querySelectorAll(".scene")];
     const cards = [...document.querySelectorAll(".index-card")];
     const player = document.querySelector("#player");
