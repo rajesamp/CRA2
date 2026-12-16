@@ -205,7 +205,20 @@ class Admission:
             qualified = bool(
                 not banned and reliable and not matches and abuse(db, self.store, actor, typed, now)
             )
-            decision = classify(Evidence(banned, matches, qualified, duplicate, reliable))
+            # Honor an already-qualified window when the same verified actor
+            # submits their own address. This check cannot add a strike or ban.
+            active_abuse_window = bool(
+                matches and reliable and not banned and not duplicate
+                and db.execute(
+                    """SELECT 1 FROM warnings WHERE subject=? AND struck=1
+                       AND start>? AND start<=?""",
+                    (actor.subject, now - WINDOW, now),
+                ).fetchone()
+            )
+            decision = classify(Evidence(
+                banned, matches, qualified, duplicate, reliable,
+                active_abuse_window=active_abuse_window,
+            ))
             ref = app["ref"] if app else ""
             if decision.outcome == Outcome.VALID:
                 if (
