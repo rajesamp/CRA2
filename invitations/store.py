@@ -36,6 +36,15 @@ def private_key(directory):
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS settings(id INTEGER PRIMARY KEY CHECK(id=1),held INTEGER NOT NULL, owner_sub TEXT NOT NULL,owner_email TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS applications(email TEXT PRIMARY KEY,subject TEXT NOT NULL,state TEXT NOT NULL,updated REAL NOT NULL,ref TEXT UNIQUE NOT NULL);
+CREATE TABLE IF NOT EXISTS archived_applications(ref TEXT PRIMARY KEY,email TEXT NOT NULL,subject TEXT NOT NULL,
+    state TEXT NOT NULL,updated REAL NOT NULL,archived REAL NOT NULL);
+CREATE TABLE IF NOT EXISTS identity_recoveries(ref TEXT PRIMARY KEY,email TEXT NOT NULL,subject TEXT NOT NULL,
+    old_ref TEXT NOT NULL,old_subject TEXT NOT NULL,old_state TEXT NOT NULL,old_updated REAL NOT NULL,
+    expires REAL NOT NULL,state TEXT NOT NULL,UNIQUE(email,subject));
+CREATE TABLE IF NOT EXISTS intake_confirmations(ref TEXT PRIMARY KEY,subject TEXT NOT NULL,email TEXT NOT NULL,
+    session TEXT NOT NULL,expires REAL NOT NULL);
+CREATE TABLE IF NOT EXISTS intake_sessions(sid TEXT PRIMARY KEY,subject TEXT NOT NULL,email TEXT NOT NULL,
+    proved REAL NOT NULL,expires REAL NOT NULL);
 CREATE TABLE IF NOT EXISTS warnings(subject TEXT PRIMARY KEY,start REAL, struck INTEGER DEFAULT 0,updated REAL NOT NULL);
 CREATE TABLE IF NOT EXISTS targets(subject TEXT, fingerprint TEXT, PRIMARY KEY(subject,fingerprint));
 CREATE TABLE IF NOT EXISTS strikes(subject TEXT,at REAL,PRIMARY KEY(subject,at));

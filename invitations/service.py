@@ -265,10 +265,22 @@ class Pilot:
             db.execute("DELETE FROM warnings WHERE updated<?", (now - WEEK,))
             db.execute("DELETE FROM strikes WHERE at<=?", (now - WEEK,))
             db.execute("DELETE FROM bans WHERE until<=?", (now,))
-            db.execute("DELETE FROM seen WHERE at<?", (now - DAY,))
-            db.execute("DELETE FROM attempts WHERE start<?", (now - DAY,))
+            # Keep rejected references through the seven-day ban and within the
+            # existing 30-day retention window. An expired ban never turns a
+            # replay of that denial into a fresh submission.
             db.execute(
-                "DELETE FROM applications WHERE state IN ('closed','denied') AND updated<?", (cutoff,)
+                "DELETE FROM seen WHERE at<? AND (reason!='active_ban' OR at<?)",
+                (now - DAY, cutoff),
+            )
+            db.execute("DELETE FROM attempts WHERE start<?", (now - DAY,))
+            db.execute("DELETE FROM identity_recoveries WHERE expires<=?", (now,))
+            db.execute("DELETE FROM archived_applications WHERE archived<?", (cutoff,))
+            db.execute("DELETE FROM intake_sessions WHERE expires<=?", (now,))
+            db.execute("DELETE FROM intake_confirmations WHERE expires<=?", (now,))
+            db.execute(
+                """DELETE FROM applications WHERE state IN ('closed','denied') AND updated<?
+                   AND NOT EXISTS (SELECT 1 FROM identity_recoveries AS r WHERE r.old_ref=applications.ref
+                                   AND r.state IN ('requested','authorized'))""", (cutoff,)
             )
             db.execute(
                 """DELETE FROM members WHERE state='revoked' AND invite IN

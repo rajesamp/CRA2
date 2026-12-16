@@ -238,6 +238,8 @@ def create_app(directory, *, pilot=None):
                 decision = pilot.admission.submit(actor, f["email"], f["ref"])
                 if decision.reason == "intake_limit":
                     raise Busy("Try again after the intake window")
+                if decision.outcome == "resubmit":
+                    return page("Start a fresh request", '<a href="/">Return</a>')
                 msg = (
                     "Use your own signed-in email."
                     if decision.outcome == "correct"

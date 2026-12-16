@@ -5,6 +5,9 @@ import secrets
 from .policy import WEEK, WINDOW, Decision, Evidence, Outcome, address, classify
 from .store import budget, event
 
+RECOVERY_PROOF_SECONDS = 300
+CONFIRMATION_SECONDS = 120
+
 
 class Closed(ValueError):
     pass
@@ -25,6 +28,46 @@ def is_banned(db, actor, email, now):
             "SELECT 1 FROM bans WHERE (subject=? OR email=?) AND until>?", (actor, email, now)
         ).fetchone()
     )
+
+
+def matches_history(recovery, application):
+    return application is not None and (
+        recovery["old_ref"], recovery["old_subject"], recovery["old_state"], recovery["old_updated"]
+    ) == (application["ref"], application["subject"], application["state"], application["updated"])
+
+
+def can_reconcile(db, recovery, application, now):
+    terminal = application is not None and (
+        application["state"] == "closed"
+        or (application["state"] == "denied" and now >= application["updated"] + WEEK)
+    )
+    if not terminal or not matches_history(recovery, application):
+        return False
+    email = recovery["email"]
+    subjects = (recovery["subject"], recovery["old_subject"])
+    if db.execute(
+        "SELECT 1 FROM bans WHERE (email=? OR subject IN (?,?)) AND until>?",
+        (email, *subjects, now),
+    ).fetchone():
+        return False
+    if db.execute(
+        """SELECT 1 FROM invites WHERE (email=? OR subject IN (?,?)) AND
+           (state IN ('queued','unknown','redeemed')
+            OR (state='sent' AND (expires IS NULL OR expires>?)))""",
+        (email, *subjects, now),
+    ).fetchone():
+        return False
+    if db.execute(
+        "SELECT 1 FROM members WHERE (email=? OR subject IN (?,?)) AND state!='revoked'",
+        (email, *subjects),
+    ).fetchone():
+        return False
+    return db.execute(
+        """SELECT 1 FROM removals AS r LEFT JOIN members AS m ON m.subject=r.subject
+           LEFT JOIN invites AS i ON i.id=r.invite
+           WHERE r.subject IN (?,?) OR m.email=? OR i.email=?""",
+        (*subjects, email, email),
+    ).fetchone() is None
 
 
 def blockout(db, subject, email, now):
@@ -80,13 +123,36 @@ class Admission:
         self.store = store
         self.owner = owner
 
-    def submit(self, actor, typed, submission):
+    def issue_confirmation(self, actor, session):
+        with self.store.write() as (db, now):
+            if db.execute("SELECT held FROM settings").fetchone()[0]:
+                raise Closed("Intake is paused")
+            if not budget(db, actor.subject, "intake_confirmation", now, 12, WINDOW):
+                raise Busy("Try again later")
+            ref = secrets.token_urlsafe(24)
+            db.execute(
+                "INSERT INTO intake_confirmations VALUES (?,?,?,?,?)",
+                (self.store.fingerprint(ref), actor.subject, actor.email,
+                 self.store.fingerprint(session), now + CONFIRMATION_SECONDS),
+            )
+            return ref
+
+    def submit(self, actor, typed, submission, *, confirmation_session=None):
         typed = address(typed)
         if not isinstance(submission, str) or not 0 < len(submission) <= 100:
             raise ValueError("Invalid request reference")
         with self.store.write() as (db, now):
             if db.execute("SELECT held FROM settings").fetchone()[0]:
                 raise Closed("Intake is paused")
+            if confirmation_session is not None:
+                submission = self.store.fingerprint(submission)
+                if not db.execute(
+                    """SELECT 1 FROM intake_confirmations WHERE ref=? AND subject=? AND email=?
+                       AND session=? AND expires>?""",
+                    (submission, actor.subject, actor.email,
+                     self.store.fingerprint(confirmation_session), now),
+                ).fetchone():
+                    raise Closed("Start a fresh request")
             if not budget(db, actor.subject, "intake", now, 150, WINDOW):
                 return Decision(Outcome.HOLD, "intake_limit")
             seen = db.execute(
@@ -96,6 +162,8 @@ class Admission:
             if seen and banned:
                 return Decision(Outcome.SPAM, "active_ban")
             if seen:
+                if seen["reason"] == "active_ban":
+                    return Decision(Outcome.RESUBMIT, "ban_expired")
                 return Decision(Outcome(seen[0]), seen[1])
             app = db.execute("SELECT * FROM applications WHERE email=?", (actor.email,)).fetchone()
             member = db.execute(
@@ -108,8 +176,17 @@ class Admission:
                 (actor.email, now),
             ).fetchone()
             matches = typed == actor.email
+            recovery = None
+            if matches and app and app["subject"] != actor.subject:
+                authorized = db.execute(
+                    """SELECT * FROM identity_recoveries WHERE email=? AND subject=?
+                       AND state='authorized' AND expires>?""",
+                    (actor.email, actor.subject, now),
+                ).fetchone()
+                if authorized and can_reconcile(db, authorized, app, now):
+                    recovery = authorized
             reliable = not (
-                (app and app["subject"] != actor.subject)
+                (app and app["subject"] != actor.subject and recovery is None)
                 or (invite and invite["subject"] and invite["subject"] != actor.subject)
                 or (member and (member["subject"] != actor.subject or member["email"] != actor.email))
             )
@@ -136,6 +213,16 @@ class Admission:
                     >= 1500
                 ):
                     raise Busy("Intake queue full")
+                if recovery is not None:
+                    db.execute(
+                        """INSERT INTO archived_applications (ref,email,subject,state,updated,archived)
+                           SELECT ref,email,subject,state,updated,? FROM applications WHERE ref=?""",
+                        (now, recovery["old_ref"]),
+                    )
+                    db.execute("DELETE FROM applications WHERE ref=?", (recovery["old_ref"],))
+                    db.execute("UPDATE identity_recoveries SET state='consumed' WHERE ref=?", (recovery["ref"],))
+                    event(db, now, actor.email, "recovery_consumed", "verified_self",
+                          source="identity_recovery", ref=recovery["ref"])
                 ref = secrets.token_urlsafe(16)
                 db.execute(
                     "INSERT OR REPLACE INTO applications VALUES(?,?,'pending',?,?)",
@@ -147,6 +234,67 @@ class Admission:
             )
             event(db, now, actor.email, decision.outcome, decision.reason, ref=ref)
             return decision
+
+    def request_recovery(self, actor, *, verified_at):
+        """Open one private review item for a freshly verified applicant."""
+        with self.store.write() as (db, now):
+            if (
+                type(verified_at) not in (int, float)
+                or not 0 <= now - verified_at < RECOVERY_PROOF_SECONDS
+            ):
+                raise Closed("Verify your account again")
+            if db.execute("SELECT held FROM settings").fetchone()[0]:
+                raise Closed("Intake is paused")
+            if actor.email == self.owner.email or actor.subject == self.owner.subject:
+                return None
+            app = db.execute("SELECT * FROM applications WHERE email=?", (actor.email,)).fetchone()
+            if not app or app["subject"] in {actor.subject, self.owner.subject}:
+                return None
+            existing = db.execute(
+                "SELECT * FROM identity_recoveries WHERE email=? AND subject=?",
+                (actor.email, actor.subject),
+            ).fetchone()
+            if existing and existing["expires"] > now and matches_history(existing, app):
+                return existing["ref"]
+            if not budget(db, actor.subject, "identity_recovery", now, 3, WINDOW):
+                raise Busy("Try again later")
+            ref = secrets.token_urlsafe(16)
+            db.execute(
+                """INSERT OR REPLACE INTO identity_recoveries VALUES (?,?,?,?,?,?,?,?,'requested')""",
+                (ref, actor.email, actor.subject, app["ref"], app["subject"], app["state"],
+                 app["updated"], verified_at + RECOVERY_PROOF_SECONDS),
+            )
+            event(db, now, actor.email, "recovery_requested", "fresh_identity",
+                  source="identity_recovery", ref=ref)
+            return ref
+
+    def recoveries(self, actor):
+        require_owner(actor, self.owner)
+        with self.store.write() as (db, now):
+            return [dict(r) for r in db.execute(
+                """SELECT ref,email,old_state,expires FROM identity_recoveries
+                   WHERE state='requested' AND expires>? ORDER BY expires,ref""", (now,)
+            )]
+
+    def resolve_recovery(self, actor, ref):
+        require_owner(actor, self.owner)
+        with self.store.write() as (db, now):
+            if db.execute("SELECT held FROM settings").fetchone()[0]:
+                raise Closed("Intake is paused")
+            recovery = db.execute(
+                "SELECT * FROM identity_recoveries WHERE ref=? AND expires>?", (ref, now)
+            ).fetchone()
+            if recovery is None or recovery["state"] not in {"requested", "authorized"}:
+                raise Closed("Refresh the recovery list")
+            app = db.execute(
+                "SELECT * FROM applications WHERE email=?", (recovery["email"],)
+            ).fetchone()
+            if not can_reconcile(db, recovery, app, now):
+                raise Closed("Recovery is unavailable for this record")
+            if recovery["state"] == "requested":
+                db.execute("UPDATE identity_recoveries SET state='authorized' WHERE ref=?", (ref,))
+                event(db, now, recovery["email"], "recovery_authorized", "owner_reconciled",
+                      source="identity_recovery", ref=ref)
 
     def preview(self, actor):
         require_owner(actor, self.owner)

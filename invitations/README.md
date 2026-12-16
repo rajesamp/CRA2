@@ -43,6 +43,18 @@ Run the policy, fault, authorization, concurrency and 1,000-account tests with `
 
 The pilot simulates Google's identity provider, delivery, access provisioning and an owner-restricted Google Sheet. The workspace page demonstrates only the synthetic user's role. The state directory can be reopened after a restart. A local SQLite workload does not establish Cloud Run capacity. Real owner identity, external integrations, independent labeling and production rollout are separate decisions.
 
+## Request access verification
+
+`test_public_intake.py` runs a loopback-only browser flow with distinct signed applicant and owner identities. The owner can review, approve, or deny requests. Owner approval changes only the local review record. For identity conflicts, a fresh verified applicant can open a private recovery item. A signed owner can reconcile a terminal historical record. A later eligible submission archives that record and creates a new pending request bound to the freshly verified subject.
+
+Run the paired 32-case pilot with Python 3.13:
+
+```sh
+invitations/.venv/bin/python -B invitations/tests/intake_score.py --out /tmp/cra2-request-intake
+```
+
+Use a new output directory. The checker reads the destination SQLite records and scores a 60-second simulated limit for every legitimate request and a 25% verified-spam limit. The admission worker receives event histories without intent labels. On macOS it uses `sandbox-exec`, and on Linux it uses `bwrap`. Both confine the worker's writes to its local state and check fixture and checker isolation before evaluating requests. The JSON reports classifier gate failures separately from a broken checker. A measured gate failure remains a rollout blocker.
+
 
 ## Local staging identity adapter
 

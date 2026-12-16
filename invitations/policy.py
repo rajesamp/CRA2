@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from enum import StrEnum
 import re
 
-VERSION = "invitation-system1/1"
+VERSION = "invitation-system1/2"
 WINDOW = 600
 DAY = 86400
 WEEK = 7 * DAY
@@ -20,6 +20,7 @@ class Outcome(StrEnum):
     HOLD = "hold"
     DUPLICATE = "duplicate"
     CORRECT = "correct"
+    RESUBMIT = "resubmit"
 
 
 @dataclass(frozen=True)

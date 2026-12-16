@@ -237,14 +237,14 @@ class GoogleIdentity:
             raise Denied()
         return key
 
-    def authorization_url(self, state, nonce, challenge):
+    def authorization_url(self, state, nonce, challenge, *, callback=None):
         return (
             AUTHORIZATION
             + "?"
             + urlencode(
                 {
                     "client_id": self.settings.client_id,
-                    "redirect_uri": self.settings.callback,
+                    "redirect_uri": callback or self.settings.callback,
                     "response_type": "code",
                     "scope": "openid email",
                     "state": state,
@@ -255,7 +255,7 @@ class GoogleIdentity:
             )
         )
 
-    def bind_code(self, code, verifier, nonce, iap_key):
+    def verify_code(self, code, verifier, nonce, *, callback=None):
         response, _ = read_json(
             self.client,
             "POST",
@@ -265,7 +265,7 @@ class GoogleIdentity:
                 "client_id": self.settings.client_id,
                 "client_secret": self.settings.client_secret,
                 "code": code,
-                "redirect_uri": self.settings.callback,
+                "redirect_uri": callback or self.settings.callback,
                 "code_verifier": verifier,
             },
         )
@@ -277,10 +277,17 @@ class GoogleIdentity:
         )
         if (
             claims["email_verified"] is not True
-            or claims["email"] != self.settings.owner_email
             or claims.get("azp", self.settings.client_id) != self.settings.client_id
             or claims["nonce"] != nonce
             or len(claims["sub"]) > 255
+        ):
+            raise Denied()
+        return claims
+
+    def bind_code(self, code, verifier, nonce, iap_key):
+        claims = self.verify_code(code, verifier, nonce)
+        if (
+            claims["email"] != self.settings.owner_email
             or not hmac.compare_digest(principal_key(GOOGLE_PREFIX + claims["sub"]), iap_key)
         ):
             raise Denied()
