@@ -6,7 +6,7 @@ import pytest
 
 from invitations.admission import Closed
 from invitations.identity import OWNER, RECIPIENT, SECOND
-from invitations.policy import Outcome, Principal
+from invitations.policy import WEEK, Outcome, Principal
 from invitations.service import Pilot
 
 
@@ -45,6 +45,20 @@ def test_expired_ban_retry_requires_fresh_reference(pilot, clock, offset):
         ))
     assert results == [Outcome.VALID, Outcome.VALID]
     assert len(restarted.admission.preview(OWNER)) == 1
+
+
+def test_maintenance_retains_denied_replay_through_ban_expiry(pilot, clock):
+    end = clock.now + WEEK
+    with pilot.store.write() as (db, _):
+        db.execute(
+            "INSERT INTO bans VALUES (?,?,?,0)",
+            (RECIPIENT.subject, RECIPIENT.email, end),
+        )
+    assert pilot.admission.submit(RECIPIENT, RECIPIENT.email, "blocked").outcome == Outcome.SPAM
+    clock.now = end
+    pilot.maintain()
+    assert pilot.admission.submit(RECIPIENT, RECIPIENT.email, "blocked").outcome == Outcome.RESUBMIT
+    assert pilot.admission.preview(OWNER) == []
 
 
 def test_recovery_archives_old_binding_only_on_fresh_eligible_request(pilot, clock):
