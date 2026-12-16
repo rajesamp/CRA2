@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from enum import StrEnum
 import re
 
-VERSION = "invitation-system1/1"
+VERSION = "invitation-system1/3"
 WINDOW = 600
 DAY = 86400
 WEEK = 7 * DAY
@@ -20,6 +20,7 @@ class Outcome(StrEnum):
     HOLD = "hold"
     DUPLICATE = "duplicate"
     CORRECT = "correct"
+    RESUBMIT = "resubmit"
 
 
 @dataclass(frozen=True)
@@ -29,6 +30,7 @@ class Evidence:
     abuse_window: bool
     duplicate: bool
     reliable: bool
+    active_abuse_window: bool = False
 
 
 @dataclass(frozen=True)
@@ -51,6 +53,8 @@ def classify(facts: Evidence) -> Decision:
         return Decision(Outcome.CORRECT, "self_request_only")
     if facts.duplicate:
         return Decision(Outcome.DUPLICATE, "already_recorded")
+    if facts.active_abuse_window:
+        return Decision(Outcome.HOLD, "active_abuse_window")
     return Decision(Outcome.VALID, "verified_self")
 
 

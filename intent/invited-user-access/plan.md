@@ -12,6 +12,18 @@ The owner requested a separate module with a Laya reference. Build `invitations/
 4. Expose the pilot through its own loopback browser entry point. Use signed synthetic identity, separate owner/recipient sessions and CSRF-protected actions. Show member access only to an isolated demonstration page. Run the browser and capacity checks alongside the module's own tests.
 5. Run CRA2's existing offline suites on Python 3.13 to check isolation. Document the local entry point and evidence. Keep production integrations deferred.
 
+## Checks at invitation delivery
+
+The dispatcher must recheck all three conditions against the current invitation and outgoing mail envelope immediately before starting a delivery attempt. Apply the same checks to application-based and owner-direct invitations.
+
+1. **Exact recipient.** Match the envelope's canonical address to the recipient the owner confirmed for this invitation. Use the existing address normalization rules. Preserve the verified account subject when the request supplies one. A changed address, subject, or invitation reference requires a new confirmation for that target.
+2. **Explicit owner authorization to send.** Require a stored record of the verified owner's **Send invite** action for this invitation and recipient. Request approval makes an applicant eligible for a later send. It creates zero delivery attempts. A queued job, classifier decision, or guardrail verdict provides no owner authorization.
+3. **Current invite hold.** Read the authoritative hold immediately before dispatch. An active hold, an unreadable state, or a canceled invitation blocks a new attempt, even if it was queued earlier. Serialize the final hold check and start of the delivery attempt with pause and revoke operations.
+
+Record the check outcomes and invitation reference in the private audit trail, using redacted recipient and actor references. Treat an existing receipt as reconciliation work and preserve its original timestamp. If a prior attempt might have reached the provider, reconcile that attempt using the same delivery ID before any retry.
+
+The [OpenGuardrail reference plan](openguardrail-reference-plan.md) describes a local test of these checks against the synthetic mail sink.
+
 ## The ten-minute redemption contract
 
 Start the clock at the mail sink's first confirmed acceptance of the email. Persist that original UTC instant as `sent_at` and set `expires_at = sent_at + 600 seconds` for that invitation. The email explains the window. Show the exact deadline only to the matching signed-in recipient once the receipt is known. Never take the time from a browser or restart the clock on a callback, retry or page view.

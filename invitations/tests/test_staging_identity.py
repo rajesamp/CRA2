@@ -493,7 +493,9 @@ def run_staging_browser(tmp_path, provider, factory, *browser_args):
                         f'<a href="{escape(callback_url, quote=True)}">Continue as test owner</a>'
                     )(scope, receive, send)
                     return
-                if host == urlsplit(origin).netloc.encode():
+                intake = "--intake" in browser_args
+                fixture_owner = dict(scope["headers"]).get(b"x-fixture-owner") == b"true"
+                if host == urlsplit(origin).netloc.encode() and (not intake or fixture_owner):
                     scope = {
                         **scope,
                         "headers": [
@@ -528,7 +530,8 @@ def run_staging_browser(tmp_path, provider, factory, *browser_args):
                 timeout=45,
             )
             assert result.returncode == 0, result.stderr
-            assert provider.calls.count(TOKEN_ENDPOINT) == 1
+            assert provider.calls.count(TOKEN_ENDPOINT) == (2 if "--intake" in browser_args else 1)
+            return result.stdout
         finally:
             server.should_exit = True
             thread.join(8)

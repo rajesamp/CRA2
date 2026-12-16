@@ -19,7 +19,7 @@ EXPOSE 8080
 ENTRYPOINT ["/app/.venv/bin/python", "-m", "invitations.staging.serve"]
 
 FROM identity AS rehearsal
-COPY staging/rehearsal.py staging/rehearsal_store.py ./invitations/staging/
+COPY staging/rehearsal.py staging/rehearsal_store.py staging/access.html staging/access.css ./invitations/staging/
 ENTRYPOINT ["/app/.venv/bin/python", "-m", "invitations.staging.rehearsal"]
 
 # Preserve the six-route identity-only image as the default build.
