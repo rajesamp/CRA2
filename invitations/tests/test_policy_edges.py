@@ -7,7 +7,7 @@ import pytest
 
 from invitations.admission import Closed
 from invitations.identity import OWNER, RECIPIENT, SECOND
-from invitations.policy import DAY, WEEK, WINDOW, Principal
+from invitations.policy import DAY, WEEK, WINDOW, Outcome, Principal
 from invitations.service import Pilot
 
 
@@ -48,6 +48,26 @@ def test_fixture_decision_counts(pilot, record_testsuite_property):
             sort_keys=True,
         ),
     )
+
+
+def test_verified_self_request_waits_for_the_flagged_window_to_end(pilot, clock):
+    app = pilot.admission
+    assert app.submit(RECIPIENT, "initial@example.test", "warning").outcome == Outcome.CORRECT
+    for index in range(3):
+        result = app.submit(RECIPIENT, f"other-{index}@example.test", f"target-{index}")
+    assert result.reason == "repeated_third_party"
+
+    held = app.submit(RECIPIENT, RECIPIENT.email, "first-self")
+    assert (held.outcome, held.reason) == (Outcome.HOLD, "active_abuse_window")
+    assert app.preview(OWNER) == []
+    with pilot.store.write() as (db, _):
+        assert db.execute("SELECT count(*) FROM strikes").fetchone()[0] == 1
+        assert db.execute("SELECT count(*) FROM bans").fetchone()[0] == 0
+
+    clock.now += WINDOW
+    assert app.submit(RECIPIENT, RECIPIENT.email, "first-self") == held
+    assert app.submit(RECIPIENT, RECIPIENT.email, "fresh-self").outcome == Outcome.VALID
+    assert len(app.preview(OWNER)) == 1
 
 
 def test_window_edges_ban_expiry_and_fingerprints(pilot, clock):
