@@ -28,7 +28,11 @@ async function runIntake(browser, origin) {
         assert.equal(await owner.getByRole("link", {name: "Request access"}).count(), show ? 1 : 0);
         const began = performance.now();
         await owner.getByRole("link", {name: "Sign in with Google", exact: true}).click();
+        const start = owner.waitForResponse(response =>
+          new URL(response.url()).pathname === "/auth/start" && response.request().method() === "POST");
         await owner.getByRole("button", {name: "Sign in with Google", exact: true}).click();
+        const response = await start;
+        assert.equal(response.status(), 303, "owner sign-in POST origin was " + response.request().headers().origin);
         await owner.getByRole("heading", {name: "Google sign-in fixture"}).waitFor();
         samples[show ? "with_link" : "control"].push(Math.round(performance.now() - began));
       }

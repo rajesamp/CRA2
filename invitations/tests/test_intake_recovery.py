@@ -6,7 +6,7 @@ import pytest
 
 from invitations.admission import Closed
 from invitations.identity import OWNER, RECIPIENT, SECOND
-from invitations.policy import WEEK, Outcome, Principal
+from invitations.policy import DAY, WEEK, Outcome, Principal
 from invitations.service import Pilot
 
 
@@ -128,3 +128,17 @@ def test_open_application_and_expired_reproof_cannot_be_reconciled(pilot, clock)
     clock.now += 900
     with pytest.raises(Closed):
         app.resolve_recovery(OWNER, next_ref)
+
+
+def test_archiving_a_conflict_preserves_original_retention_age(pilot, clock):
+    history(pilot.store)
+    with pilot.store.write() as (db, _):
+        db.execute("UPDATE applications SET updated=?", (clock.now - 31 * DAY,))
+    app = pilot.admission
+    ref = app.request_recovery(RECIPIENT, verified_at=clock.now)
+    app.resolve_recovery(OWNER, ref)
+    assert app.submit(RECIPIENT, RECIPIENT.email, "fresh").outcome == Outcome.VALID
+    pilot.maintain()
+    with pilot.store.write() as (db, _):
+        assert db.execute("SELECT count(*) FROM archived_applications").fetchone()[0] == 0
+    assert len(app.preview(OWNER)) == 1
