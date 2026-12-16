@@ -55,6 +55,14 @@ CREATE TABLE IF NOT EXISTS invites(id TEXT PRIMARY KEY,email TEXT NOT NULL,subje
     digest TEXT NOT NULL, payload BLOB,sent REAL,expires REAL,source TEXT NOT NULL);
 CREATE UNIQUE INDEX IF NOT EXISTS outstanding ON invites(email) WHERE state IN ('queued','unknown','sent');
 CREATE INDEX IF NOT EXISTS by_recipient ON invites(email,created);
+CREATE TABLE IF NOT EXISTS dispatch_guardrail_fixture(
+    id INTEGER PRIMARY KEY CHECK(id=1),hold_generation INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS invite_send_authorizations(
+    invite_id TEXT PRIMARY KEY, ref TEXT NOT NULL, owner_sub TEXT NOT NULL, owner_email TEXT NOT NULL,
+    recipient_binding TEXT NOT NULL, envelope_binding TEXT NOT NULL, request_ref TEXT);
+CREATE TABLE IF NOT EXISTS dispatch_guardrail_audit(
+    invite_id TEXT NOT NULL,run_id TEXT,revision TEXT,decision TEXT NOT NULL,outcome TEXT NOT NULL,
+    reason TEXT NOT NULL,checked_at REAL NOT NULL,receipt_ref TEXT);
 CREATE TABLE IF NOT EXISTS members(subject TEXT PRIMARY KEY,email TEXT UNIQUE NOT NULL,invite TEXT NOT NULL,state TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS removals(subject TEXT PRIMARY KEY,invite TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS events(id INTEGER PRIMARY KEY AUTOINCREMENT,at REAL NOT NULL, masked TEXT NOT NULL,action TEXT NOT NULL,

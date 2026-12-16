@@ -1,6 +1,6 @@
 # OpenGuardrail reference implementation for invitation dispatch
 
-Draft for a local Python 3.13 proof. The [invite plan](plan.md#checks-at-invitation-delivery) defines the exact recipient, explicit owner send authorization, and current invite hold requirements. Production stays owner-only. Real mail, access grants and independent labeling remain on hold.
+Local reference implementation for Python 3.13. The [invite plan](plan.md#checks-at-invitation-delivery) defines the exact recipient, explicit owner send authorization, and current invite hold requirements. Production stays owner-only. Real mail, access grants and independent labeling remain on hold.
 
 ## Scope
 
@@ -29,3 +29,16 @@ Use the pinned [OpenGuardrail v0.1.0-alpha.1 release](https://github.com/alibaba
 | Any scenario | Zero membership grants or real deliveries |
 
 Run the existing invitation regressions alongside the reference checks. Record the verified binary digest, policy version, synthetic fixture revision and audit outcomes. This reference tests the delivery authorization boundary. The previously measured intake delay and spam gates remain rollout criteria. Implementation and any later deployment are separate approval decisions.
+
+## Run the local proof
+
+Verify the [release archive](https://github.com/alibaba/open-guardrail/releases/tag/v0.1.0-alpha.1) checksum and provenance, then extract it to a private directory. Set `OPEN_GUARDRAIL_FIXTURE_DIR` to the directory containing both verified binaries. From the repository root, run the following in the invitation Python 3.13 environment.
+
+```sh
+OPEN_GUARDRAIL_FIXTURE_DIR=/path/to/verified-release \
+  invitations/.venv/bin/python -m pytest -q -o junit_family=legacy \
+  --junitxml=/tmp/cra-invite-guardrail.xml \
+  invitations/tests/test_open_guardrail_reference.py
+```
+
+The suite starts the loopback service, publishes the [fixture policy](../../invitations/invite-delivery-v1.yaml), and creates a scoped key in disposable state. The primary test reads the synthetic mail sink through a separate read-only connection. Its JUnit record includes the baseline receipt count, the receipt count after the hold, and the decision and policy references. A pilot initialized with this gate keeps the gate requirement across restarts. An instance without the gate can reconcile an existing receipt but blocks a new send.
