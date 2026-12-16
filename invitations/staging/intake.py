@@ -283,7 +283,6 @@ def create_intake_app(settings, owner_sessions, store, *, transport):
         if request.client is None or request.client.host != "127.0.0.1":
             return PlainTextResponse("Use the loopback fixture", 403)
         response = await call_next(request)
-        response.headers["Referrer-Policy"] = "no-referrer"
         if request.url.path == "/auth/start" and response.status_code == 303:
             response.headers["location"] = "/__fixture/authorize?" + urlsplit(response.headers["location"]).query
         return response

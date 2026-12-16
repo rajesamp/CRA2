@@ -20,7 +20,7 @@ async function runIntake(browser, origin) {
     const applicant = await applicantContext.newPage();
     owner.setDefaultTimeout(8000);
     applicant.setDefaultTimeout(8000);
-    const pairs = 3;
+    const pairs = 6;
     const samples = {with_link: [], control: []};
     for (let i = 0; i < pairs; i++) {
       for (const show of (i % 2 ? [true, false] : [false, true])) {

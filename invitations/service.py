@@ -274,7 +274,7 @@ class Pilot:
             )
             db.execute("DELETE FROM attempts WHERE start<?", (now - DAY,))
             db.execute("DELETE FROM identity_recoveries WHERE expires<=?", (now,))
-            db.execute("DELETE FROM archived_applications WHERE archived<?", (cutoff,))
+            db.execute("DELETE FROM archived_applications WHERE updated<?", (cutoff,))
             db.execute("DELETE FROM intake_sessions WHERE expires<=?", (now,))
             db.execute("DELETE FROM intake_confirmations WHERE expires<=?", (now,))
             db.execute(
