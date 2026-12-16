@@ -39,7 +39,7 @@ class SessionBoundary:
         if capacity is not None:
             heavy = {"submit_review", "retry_review", "choose_review", "ui_response", "recovery"}
             helpers = {"publish", "publish_1", "publish_2", "apply_draft_receipt",
-                       "apply_recovery_receipt", "unnamed", "unnamed_1",
+                       "apply_recovery_receipt", "opsrecall_replay", "unnamed", "unnamed_1",
                        "_pop_last_user_message", "reset_trace", "undo_trace", "show_identity",
                        "show_identity_1", "clear_activity", "langsmith_view", "langsmith_view_1",
                        "langsmith_view_2", "cooldown", "cooldown_1", "lambda",

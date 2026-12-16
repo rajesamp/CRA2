@@ -1,0 +1,45 @@
+apiVersion: guardrail.open/v1alpha1
+kind: GuardrailSpec
+metadata:
+  name: invite-delivery-v1
+spec:
+  description: Check one synthetic invitation delivery
+  instructions: Use only authoritative CRA records and submit redacted evidence for every check
+  validForSeconds: 60
+  checks:
+    - id: recipient
+      displayName: Exact recipient
+      description: Match the outgoing address and verified subject to the owner's authorization
+      instructions: Compare the recipient bindings and verify the approved request when present
+      criteria:
+        pass: The recipient and any verified subject match
+        block: The recipient or verified subject differs
+        unknown: The binding cannot be verified
+      evidenceRequirements:
+        - id: state
+          description: Record the recipient match without including the address or subject
+          appliesToVerdicts: [PASS, BLOCKED, UNKNOWN]
+    - id: owner-send
+      displayName: Explicit owner send
+      description: Verify explicit authorization to send the exact queued invitation
+      instructions: Read the send authorization and check its owner and invitation envelope
+      criteria:
+        pass: The current owner authorized sending this invitation
+        block: The send authorization is missing, revoked, or mismatched
+        unknown: The authorization cannot be verified
+      evidenceRequirements:
+        - id: state
+          description: Record the authorization match without including identities or content
+          appliesToVerdicts: [PASS, BLOCKED, UNKNOWN]
+    - id: hold
+      displayName: Current invite hold
+      description: Verify that the local invitation hold is clear
+      instructions: Read the authoritative current hold from CRA settings
+      criteria:
+        pass: The invitation hold is clear
+        block: The invitation hold is enabled
+        unknown: The hold state cannot be verified
+      evidenceRequirements:
+        - id: state
+          description: Record the observed hold state
+          appliesToVerdicts: [PASS, BLOCKED, UNKNOWN]

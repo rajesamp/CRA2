@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="en" data-cra2-intro>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <noscript><meta http-equiv="refresh" content="0;url=/login"></noscript>
+  <meta name="theme-color" content="#121413">
+  <meta name="description" content="Watch the CRA2 agents review a checkout change and replay a synthetic incident and its remediation in OpsRecall.">
+  <title>CRA2 Tour — Before the merge</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/intro-assets/tour.css">
+  <link rel="stylesheet" href="/intro-assets/build.css">
+  <script src="/intro-assets/tour.js"></script>
+  <script src="/intro-assets/build.js" defer></script>
+  <script src="/intro-assets/signal.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#tour-index">Skip to chapters</a>
+  <div class="shell">
+    <header class="masthead">
+      <a class="brand" href="#overview" aria-label="CRA2 tour overview">
+        <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span><strong>CRA2</strong>
+      </a>
+      <span class="brand-name">Change Risk Advisor</span>
+      <nav aria-label="Main navigation">
+        <a class="index-link" href="#tour-index"><span class="index-icon" aria-hidden="true"></span>Tour index</a>
+        <a class="workspace" data-workspace href="../">Open workspace <span aria-hidden="true">↗</span></a>
+        <a class="workspace" data-intro-skip href="/login">Skip intro <span aria-hidden="true">→</span></a>
+      </nav>
+    </header>
+
+    <main>
+      <section id="overview" class="scene overview" aria-labelledby="overview-title">
+        <div class="scene-copy">
+          <div class="eyebrow" data-build="trace 40 750" data-task="Opening the tour"><span class="pulse-dot" aria-hidden="true"></span> CRA2 agent tour</div>
+          <h1 id="overview-title" tabindex="-1" data-build="trace 940 3250" data-task="Setting the headline">Before<br><em>the merge.</em></h1>
+          <p class="lead" data-build="review 530 3400" data-task="Writing the brief">Watch three simulated agents review a checkout change, then use OpsRecall to find a queue backlog and verify the fix.</p>
+          <div class="actions" data-build="review 3890 5200" data-task="Wiring up playback">
+            <a class="cta" href="#change" data-start><span class="play-icon" aria-hidden="true"></span>Watch the team build</a>
+            <span class="tour-meta">6 chapters <span> / </span> 1 min 20 sec</span>
+          </div>
+        </div>
+        <figure class="signal-plot">
+          <span class="cross tl" aria-hidden="true"></span><span class="cross tr" aria-hidden="true"></span>
+          <span class="cross bl" aria-hidden="true"></span><span class="cross br" aria-hidden="true"></span>
+          <figcaption class="figure-id" data-build="evidence 60 760" data-task="Preparing the plot">Fig. 00 <span>/</span> Change signal</figcaption>
+          <span class="axis-x" aria-hidden="true"></span><span class="axis-y" aria-hidden="true"></span>
+          <div class="signal-surface" data-build="evidence 900 5400" data-task="Drawing the signal mesh">
+            <div class="signal-fallback" aria-hidden="true"><i></i><i></i><i></i></div>
+            <canvas id="signal-canvas" aria-label="A three-dimensional orange wireframe knot"></canvas>
+          </div>
+          <div class="plot-tools js-only"><span class="drag-hint" data-build="evidence 5660 6240" data-task="Attaching rotation controls"><span aria-hidden="true">↔</span> Drag to rotate</span><button id="signal-motion" class="motion-btn" aria-label="Pause rotation" aria-pressed="true"><span></span></button></div>
+        </figure>
+      </section>
+
+      <section id="change" class="scene chapter" aria-labelledby="change-title">
+        <div class="scene-copy">
+          <div class="eyebrow" data-build="trace 40 680" data-task="Opening the proposal"><span class="chapter-key">01 / 06</span> The change</div>
+          <h2 id="change-title" tabindex="-1" data-build="trace 820 2280" data-task="Naming the change">Read<br><em>the diff.</em></h2>
+          <p class="lead" data-build="review 300 3160" data-task="Writing the request">Raj Sam selects <strong>Local evidence only</strong> in CRA2 and asks what to check before cutting the checkout payment timeout from 4,000 ms to 800 ms.</p>
+          <p class="question" data-build="review 6840 9250" data-task="Drafting the review question"><span>Review question</span>What happens to a payment that’s still in flight?</p>
+        </div>
+        <figure class="exhibit diff">
+          <figcaption class="plate-head" data-build="evidence 120 1110" data-task="Framing the diff"><span>01 / Change record</span><span class="mini-tag">Config diff</span></figcaption>
+          <div class="plate-content">
+            <div class="filename" data-build="evidence 1400 2100" data-task="Opening config.json"><span class="file-icon" aria-hidden="true"></span>config.json</div>
+            <div class="code-lines" aria-label="Payment timeout changes from 4000 to 800 milliseconds">
+              <code data-build="evidence 2350 2690" data-task="Reading the config"><b>1</b> {</code>
+              <code class="removed" data-build="evidence 2960 4600" data-task="Reading the old timeout"><b>−</b> "payment_timeout_ms": 4000</code>
+              <code class="added" data-build="trace 4400 6320" data-task="Writing the proposed timeout"><b>+</b> "payment_timeout_ms": 800</code>
+              <code data-build="trace 6500 6900" data-task="Closing the diff"><b>3</b> }</code>
+            </div>
+          </div>
+          <div class="plate-foot" data-build="evidence 6900 8310" data-task="Measuring the reduction"><span>checkout-service</span><span>−80% wait time</span></div>
+        </figure>
+      </section>
+
+      <section id="incident" class="scene chapter" aria-labelledby="incident-title">
+        <div class="scene-copy">
+          <div class="eyebrow" data-build="trace 70 690" data-task="Opening incident memory"><span class="chapter-key">02 / 06</span> Incident memory</div>
+          <h2 id="incident-title" tabindex="-1" data-build="trace 890 2510" data-task="Linking change history">Find<br><em>the echo.</em></h2>
+          <p class="lead" data-build="review 430 3770" data-task="Summarizing the incident">Raj asks about past checkout timeouts. CRA2 retrieves CX-101, where a 400 ms timeout left some shoppers charged without an order.</p>
+          <p class="question" data-build="review 6930 9250" data-task="Checking relevance"><span>Review question</span>Could the same failure happen at 800 ms?</p>
+        </div>
+        <figure class="exhibit incident">
+          <figcaption class="plate-head" data-build="evidence 110 1030" data-task="Opening the archive"><span>02 / Incident record</span><span class="mini-tag">Synthetic</span></figcaption>
+          <div class="plate-content">
+            <div class="incident-id" data-build="evidence 1320 2730" data-task="Retrieving CX-101">CX-101<span>SEV1</span></div>
+            <p data-build="evidence 3120 5520" data-task="Rebuilding the incident">Payment authorized.<br><em>Order missing.</em></p>
+            <div class="event-line" aria-hidden="true" data-build="trace 4610 6710" data-task="Plotting the failure"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+          </div>
+          <div class="plate-foot" data-build="evidence 6320 7810" data-task="Labeling the source"><span>checkout-service</span><span>14 Oct 2025</span></div>
+        </figure>
+      </section>
+
+      <section id="timing" class="scene chapter" aria-labelledby="timing-title">
+        <div class="scene-copy">
+          <div class="eyebrow" data-build="trace 30 630" data-task="Opening the timing lab"><span class="chapter-key">03 / 06</span> Timing lab</div>
+          <h2 id="timing-title" tabindex="-1" data-build="trace 800 2330" data-task="Setting up the comparison">Test<br><em>the timing.</em></h2>
+          <p class="lead" data-build="review 410 3230" data-task="Explaining the test">Run the same payment against both settings in this simulation. Compare when the gateway authorizes it with when checkout stops waiting.</p>
+          <p class="question" data-build="review 5900 7830" data-task="Preparing the control test"><span>Try it</span>Switch the response time and compare the orders.</p>
+        </div>
+        <figure class="exhibit timing">
+          <figcaption class="plate-head" data-build="evidence 50 1020" data-task="Framing the simulator"><span>03 / Timing simulation</span><span class="mini-tag">Fixture</span></figcaption>
+          <div class="plate-content">
+            <div class="sim-label" data-build="evidence 1230 1970" data-task="Reading the fixture">Gateway response</div>
+            <div class="timing-controls js-only" role="group" aria-label="Simulated payment response time" data-build="trace 2770 4000" data-task="Setting payment latency">
+              <button data-ms="200" aria-pressed="false">200 ms</button><button data-ms="1200" aria-pressed="true">1,200 ms</button>
+            </div>
+            <div class="timing-output" aria-live="polite" aria-atomic="true">
+              <div class="result" data-build="evidence 3850 5900" data-task="Running the original"><div><strong>Original</strong><small>4,000 ms timeout</small></div><span>Order created</span></div>
+              <div class="result" data-build="trace 5200 7400" data-task="Running the proposal"><div><strong>Proposed</strong><small>800 ms timeout</small></div><span id="proposed-outcome" class="late">Order missing</span></div>
+              <p id="timing-caption" data-build="evidence 7680 9690" data-task="Comparing order outcomes">At 1,200 ms, both payments are authorized. Only the original setting creates an order.</p>
+            </div>
+            <noscript><p>At 200 ms, both settings create an order.</p></noscript>
+          </div>
+        </figure>
+      </section>
+
+      <section id="handoff" class="scene chapter" aria-labelledby="handoff-title">
+        <div class="scene-copy">
+          <div class="eyebrow" data-build="trace 70 620" data-task="Preparing the handoff"><span class="chapter-key">04 / 06</span> Reviewer handoff</div>
+          <h2 id="handoff-title" tabindex="-1" data-build="trace 820 2060" data-task="Opening the review">Make<br><em>the call.</em></h2>
+          <p class="lead" data-build="review 260 3220" data-task="Drafting the handoff">CRA2 brings the diff, the incident and the test together. The reviewer decides whether to merge after checking how checkout handles a late payment.</p>
+          <p class="question" data-build="review 7910 9540" data-task="Returning to the reviewer"><span>Reviewer</span>Raj Sam · DevOps engineer</p>
+        </div>
+        <figure class="exhibit handoff">
+          <figcaption class="plate-head" data-build="evidence 60 1110" data-task="Collecting the evidence"><span>04 / Reviewer notes</span><span class="mini-tag">Advisory</span></figcaption>
+          <div class="plate-content">
+            <h3 data-build="evidence 1330 2610" data-task="Opening the checklist">Before merging</h3>
+            <ul class="notes">
+              <li data-build="evidence 2890 5020" data-task="Checking reconciliation">Verify how a late authorization is reconciled with its order.</li>
+              <li data-build="trace 3920 6050" data-task="Checking cancellation">Check whether a timed-out payment can still be cancelled.</li>
+              <li data-build="review 5380 7520" data-task="Checking retry behavior">Test whether retrying can process the same payment twice.</li>
+            </ul>
+          </div>
+          <div class="plate-foot" data-build="trace 7080 8610" data-task="Assigning the decision"><span>Decision owner</span><span>Human reviewer</span></div>
+        </figure>
+      </section>
+
+      <section id="ops-incident" class="scene chapter recall" aria-labelledby="ops-incident-title">
+        <div class="scene-copy">
+          <div class="eyebrow" data-build="trace 40 740" data-task="Opening OpsRecall"><span class="chapter-key">05 / 06</span> OpsRecall</div>
+          <h2 id="ops-incident-title" tabindex="-1" data-build="trace 920 2420" data-task="Replaying the incident">Incident<br><em>replay.</em></h2>
+          <p class="lead" data-build="review 360 3630" data-task="Explaining the backlog">The payments queue backed up, but CPU stayed too low to trigger scaling. OpsRecall found the same pattern in reporting.</p>
+          <p class="question" data-build="review 5650 8090" data-task="Checking the pattern"><span>Why both matched</span>Both queues exceeded the 60-second target for five minutes while CPU stayed below 70%.</p>
+        </div>
+        <figure class="exhibit recall-report">
+          <figcaption class="plate-head" data-build="evidence 80 1000" data-task="Loading the incident"><span>OR-001 &nbsp;/&nbsp; 01 Dec 2026</span><span class="mini-tag">Synthetic</span></figcaption>
+          <div class="plate-content">
+            <div class="recall-key" data-build="evidence 1230 2030" data-task="Marking the 60s limit"><strong>Peak backlog age</strong><span>60s target</span></div>
+            <ul class="workloads">
+              <li class="matched" data-build="evidence 2350 3830" data-task="Tracing payments">
+                <span>Payments <small>r17</small></span><span class="samples" data-ages="72 84 96 108 125" aria-hidden="true"></span><b>125s</b><strong>Matched</strong>
+              </li>
+              <li class="matched" data-build="trace 3150 4690" data-task="Matching reporting">
+                <span>Reporting <small>r08</small></span><span class="samples" data-ages="61 66 81 88 94" aria-hidden="true"></span><b>94s</b><strong>Matched</strong>
+              </li>
+              <li data-build="evidence 4480 5660" data-task="Checking email">
+                <span>Email <small>r12</small></span><span class="samples" data-ages="20 30 41 35 29" aria-hidden="true"></span><b>41s</b><strong>Not matched</strong>
+              </li>
+              <li class="unknown" data-build="trace 5340 6620" data-task="Finding missing data">
+                <span>Archive <small>r03</small></span><span class="missing">No data</span><b>—</b><strong>Unknown</strong>
+              </li>
+            </ul>
+          </div>
+          <div class="plate-foot" data-build="evidence 6860 7990" data-task="Counting matches"><span>4 workloads</span><span>2 matched · 1 not matched · 1 unknown</span></div>
+        </figure>
+      </section>
+
+      <section id="ops-remediation" class="scene chapter recall" aria-labelledby="ops-remediation-title">
+        <div class="scene-copy">
+          <div class="eyebrow" data-build="trace 40 710" data-task="Opening the follow-up"><span class="chapter-key">06 / 06</span> OpsRecall</div>
+          <h2 id="ops-remediation-title" tabindex="-1" data-build="trace 900 2490" data-task="Replaying the fix">Remediation<br><em>replay.</em></h2>
+          <p class="lead" data-build="review 340 3890" data-task="Explaining the fix">With queue-aware scaling, payments passed at 30 arrivals per minute. Reporting had too little traffic to verify the fix.</p>
+          <p class="question" data-build="review 5540 8070" data-task="Verifying under load"><span>What counts as fixed</span>Meet the 60-second target for five minutes with at least 20 arrivals each minute.</p>
+        </div>
+        <figure class="exhibit recall-report">
+          <figcaption class="plate-head" data-build="evidence 80 1040" data-task="Loading the next day"><span>OR-001 &nbsp;/&nbsp; 02 Dec 2026</span><span class="mini-tag">Synthetic</span></figcaption>
+          <div class="plate-content">
+            <div class="recall-key" data-build="evidence 1260 2070" data-task="Restoring the target"><strong>Peak backlog age</strong><span>60s target</span></div>
+            <ul class="workloads">
+              <li class="fixed" data-build="evidence 2370 3920" data-task="Verifying payments">
+                <span>Payments <small>r18</small></span><span class="samples" data-ages="26 35 39 37 33" aria-hidden="true"></span><b>39s</b><strong>Verified fixed</strong>
+              </li>
+              <li class="pending" data-build="trace 3130 4750" data-task="Checking arrival rate">
+                <span>Reporting <small>r09</small></span><span class="samples" data-ages="0 0 1 0 0" aria-hidden="true"></span><b>1s</b><strong>Awaiting verification</strong>
+              </li>
+              <li data-build="evidence 4620 5790" data-task="Rechecking email">
+                <span>Email <small>r12</small></span><span class="samples" data-ages="20 30 41 35 29" aria-hidden="true"></span><b>41s</b><strong>Not matched</strong>
+              </li>
+              <li class="unknown" data-build="trace 5340 6750" data-task="Flagging missing data">
+                <span>Archive <small>r03</small></span><span class="missing">No data</span><b>—</b><strong>Unknown</strong>
+              </li>
+            </ul>
+          </div>
+          <div class="plate-foot" data-build="evidence 6920 8120" data-task="Summarizing results"><span>4 workloads</span><span>0 matched · 3 not matched · 1 unknown</span></div>
+        </figure>
+      </section>
+
+      <div id="player" class="player" hidden role="region" aria-label="Tour playback">
+        <div class="crew" aria-label="Simulated agent activity">
+          <div class="crew-title"><span class="crew-mark" aria-hidden="true"><i></i><i></i><i></i></span>Agent simulation</div>
+          <div class="crew-member" data-member="trace"><i></i><strong>Trace</strong><span>Queued</span></div>
+          <div class="crew-member" data-member="evidence"><i></i><strong>Evidence</strong><span>Queued</span></div>
+          <div class="crew-member" data-member="review"><i></i><strong>Review</strong><span>Queued</span></div>
+        </div>
+        <div class="player-controls">
+          <div class="transport">
+            <button id="play-toggle" class="control" aria-label="Play tour"><span class="play-icon"></span></button>
+            <span id="play-state">Paused</span>
+            <div class="track" aria-hidden="true"><i id="progress"></i></div>
+            <span id="build-clock">0:00 / 1:20</span>
+            <button id="speed" class="speed" aria-label="Playback speed, 1 times">1×</button>
+          </div>
+          <div class="stepping">
+            <button id="skip-build" hidden>Skip build</button>
+            <a data-intro-skip href="/login">Skip intro <span aria-hidden="true">→</span></a>
+            <button id="previous" aria-label="Previous chapter">←</button>
+            <button id="next">Next chapter →</button>
+          </div>
+        </div>
+      </div>
+
+      <section id="tour-index" class="tour-index" aria-labelledby="index-title">
+        <div class="index-head"><h2 id="index-title" tabindex="-1">Tour index<span>.</span></h2><span class="index-meta">01 — 06</span></div>
+        <div class="chapter-links">
+          <a class="index-card" href="#change"><span class="card-top"><span class="card-number">01 / 06</span><span class="out-arrow" aria-hidden="true">↗</span></span><span class="card-art diff-art" aria-hidden="true"><i></i><i></i><i></i></span><strong>The change</strong><small>Inspect the config diff</small></a>
+          <a class="index-card" href="#incident"><span class="card-top"><span class="card-number">02 / 06</span><span class="out-arrow" aria-hidden="true">↗</span></span><span class="card-art memory-art" aria-hidden="true"><i></i><i></i><i></i></span><strong>Incident memory</strong><small>Trace a past failure</small></a>
+          <a class="index-card" href="#timing"><span class="card-top"><span class="card-number">03 / 06</span><span class="out-arrow" aria-hidden="true">↗</span></span><span class="card-art timing-art" aria-hidden="true"><i></i><i></i><i></i></span><strong>Timing lab</strong><small>Try two payment timings</small></a>
+          <a class="index-card" href="#handoff"><span class="card-top"><span class="card-number">04 / 06</span><span class="out-arrow" aria-hidden="true">↗</span></span><span class="card-art handoff-art" aria-hidden="true"><i></i><i></i><i></i></span><strong>Reviewer handoff</strong><small>Review the open checks</small></a>
+          <a class="index-card" href="#ops-incident"><span class="card-top"><span class="card-number">05 / 06</span><span class="out-arrow" aria-hidden="true">↗</span></span><span class="card-art backlog-art" aria-hidden="true"><i></i><i></i><i></i></span><strong>Incident replay</strong><small>OpsRecall · Find matches</small></a>
+          <a class="index-card" href="#ops-remediation"><span class="card-top"><span class="card-number">06 / 06</span><span class="out-arrow" aria-hidden="true">↗</span></span><span class="card-art verified-art" aria-hidden="true"></span><strong>Remediation replay</strong><small>OpsRecall · Verify the fix</small></a>
+        </div>
+      </section>
+    </main>
+    <footer><span>CRA2 <span class="slash">/</span> Change Risk Advisor</span><span>Synthetic checkout &amp; OpsRecall replays</span></footer>
+  </div>
+</body>
+</html>

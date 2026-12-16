@@ -1,0 +1,201 @@
+{
+  "recorded_pr_47": {
+    "source": "recorded GitHub PR",
+    "repository": "rajesamp/CRA2",
+    "pr": 47,
+    "base": "9eb48313be221891387a41034f35a03fbc17280c",
+    "merge_base": "c88998697da2c1e4bdffd9d5acde28337906f3ea",
+    "head": "591815c0db63996d4ba135cea0cf37a65629e6bf",
+    "coverage": {
+      "reviewed": [
+        "week2/fixtures/checkout_calls.py"
+      ],
+      "changed_files": 9,
+      "outside_pilot": [
+        "Containerfile",
+        "evaluation/answer_browser.cjs",
+        "evaluation/probe_dry_run_browser.py",
+        "week2/README.md",
+        "week2/app.py",
+        "week2/dry_run.py",
+        "week2/tests/test_dry_run.py",
+        "week2/workflow.py"
+      ]
+    },
+    "findings": [
+      {
+        "setting": "payment deadline",
+        "change": "added",
+        "before": null,
+        "after": {
+          "revision": "591815c0db63996d4ba135cea0cf37a65629e6bf",
+          "path": "week2/fixtures/checkout_calls.py",
+          "line": 5,
+          "source_line": "    return gateway.authorize(order, timeout_ms=400_000)",
+          "value_ms": 400000,
+          "url": "https://github.com/rajesamp/CRA2/blob/591815c0db63996d4ba135cea0cf37a65629e6bf/week2/fixtures/checkout_calls.py#L5"
+        },
+        "incident": null
+      },
+      {
+        "setting": "cache expiry",
+        "change": "added",
+        "before": null,
+        "after": {
+          "revision": "591815c0db63996d4ba135cea0cf37a65629e6bf",
+          "path": "week2/fixtures/checkout_calls.py",
+          "line": 9,
+          "source_line": "    cache.set(key, quote, ttl_ms=400_000)",
+          "value_ms": 400000,
+          "url": "https://github.com/rajesamp/CRA2/blob/591815c0db63996d4ba135cea0cf37a65629e6bf/week2/fixtures/checkout_calls.py#L9"
+        },
+        "incident": null
+      }
+    ]
+  },
+  "payment_cut": {
+    "source": "unpublished synthetic Git control",
+    "repository": "rajesamp/CRA2",
+    "pr": null,
+    "base": "1bdb8ef0f0bdd97963f4d5f1728d759a0a3c675a",
+    "merge_base": "1bdb8ef0f0bdd97963f4d5f1728d759a0a3c675a",
+    "head": "520d680b38c182a762eefe9cd6ced2a27f0248a8",
+    "coverage": {
+      "reviewed": [
+        "week2/fixtures/checkout_calls.py"
+      ],
+      "changed_files": 1,
+      "outside_pilot": []
+    },
+    "findings": [
+      {
+        "setting": "payment deadline",
+        "change": "modified",
+        "before": {
+          "revision": "1bdb8ef0f0bdd97963f4d5f1728d759a0a3c675a",
+          "path": "week2/fixtures/checkout_calls.py",
+          "line": 5,
+          "source_line": "    return gateway.authorize(order, timeout_ms=400_000)",
+          "value_ms": 400000,
+          "url": null
+        },
+        "after": {
+          "revision": "520d680b38c182a762eefe9cd6ced2a27f0248a8",
+          "path": "week2/fixtures/checkout_calls.py",
+          "line": 5,
+          "source_line": "    return gateway.authorize(order, timeout_ms=40)",
+          "value_ms": 40,
+          "url": null
+        },
+        "incident": {
+          "id": "CX-101",
+          "source": "synthetic",
+          "recorded_cause": "Timeout for payment-gateway calls cut from 4 s to 400 ms; slow authorisations were abandoned mid-flight, so some shoppers were charged with no order created",
+          "url": "https://github.com/rajesamp/CRA2/blob/591815c0db63996d4ba135cea0cf37a65629e6bf/data/incidents.json#L2"
+        }
+      }
+    ]
+  },
+  "cache_cut": {
+    "source": "unpublished synthetic Git control",
+    "repository": "rajesamp/CRA2",
+    "pr": null,
+    "base": "1bdb8ef0f0bdd97963f4d5f1728d759a0a3c675a",
+    "merge_base": "1bdb8ef0f0bdd97963f4d5f1728d759a0a3c675a",
+    "head": "fc96841fbab2635e74af85e629826f907030811a",
+    "coverage": {
+      "reviewed": [
+        "week2/fixtures/checkout_calls.py"
+      ],
+      "changed_files": 1,
+      "outside_pilot": []
+    },
+    "findings": [
+      {
+        "setting": "cache expiry",
+        "change": "modified",
+        "before": {
+          "revision": "1bdb8ef0f0bdd97963f4d5f1728d759a0a3c675a",
+          "path": "week2/fixtures/checkout_calls.py",
+          "line": 9,
+          "source_line": "    cache.set(key, quote, ttl_ms=400_000)",
+          "value_ms": 400000,
+          "url": null
+        },
+        "after": {
+          "revision": "fc96841fbab2635e74af85e629826f907030811a",
+          "path": "week2/fixtures/checkout_calls.py",
+          "line": 9,
+          "source_line": "    cache.set(key, quote, ttl_ms=40)",
+          "value_ms": 40,
+          "url": null
+        },
+        "incident": null
+      }
+    ]
+  },
+  "both_cuts": {
+    "source": "unpublished synthetic Git control",
+    "repository": "rajesamp/CRA2",
+    "pr": null,
+    "base": "1bdb8ef0f0bdd97963f4d5f1728d759a0a3c675a",
+    "merge_base": "1bdb8ef0f0bdd97963f4d5f1728d759a0a3c675a",
+    "head": "040fc6317063946b67b20a24f0956eb248ccffba",
+    "coverage": {
+      "reviewed": [
+        "week2/fixtures/checkout_calls.py"
+      ],
+      "changed_files": 1,
+      "outside_pilot": []
+    },
+    "findings": [
+      {
+        "setting": "payment deadline",
+        "change": "modified",
+        "before": {
+          "revision": "1bdb8ef0f0bdd97963f4d5f1728d759a0a3c675a",
+          "path": "week2/fixtures/checkout_calls.py",
+          "line": 5,
+          "source_line": "    return gateway.authorize(order, timeout_ms=400_000)",
+          "value_ms": 400000,
+          "url": null
+        },
+        "after": {
+          "revision": "040fc6317063946b67b20a24f0956eb248ccffba",
+          "path": "week2/fixtures/checkout_calls.py",
+          "line": 5,
+          "source_line": "    return gateway.authorize(order, timeout_ms=40)",
+          "value_ms": 40,
+          "url": null
+        },
+        "incident": {
+          "id": "CX-101",
+          "source": "synthetic",
+          "recorded_cause": "Timeout for payment-gateway calls cut from 4 s to 400 ms; slow authorisations were abandoned mid-flight, so some shoppers were charged with no order created",
+          "url": "https://github.com/rajesamp/CRA2/blob/591815c0db63996d4ba135cea0cf37a65629e6bf/data/incidents.json#L2"
+        }
+      },
+      {
+        "setting": "cache expiry",
+        "change": "modified",
+        "before": {
+          "revision": "1bdb8ef0f0bdd97963f4d5f1728d759a0a3c675a",
+          "path": "week2/fixtures/checkout_calls.py",
+          "line": 9,
+          "source_line": "    cache.set(key, quote, ttl_ms=400_000)",
+          "value_ms": 400000,
+          "url": null
+        },
+        "after": {
+          "revision": "040fc6317063946b67b20a24f0956eb248ccffba",
+          "path": "week2/fixtures/checkout_calls.py",
+          "line": 9,
+          "source_line": "    cache.set(key, quote, ttl_ms=40)",
+          "value_ms": 40,
+          "url": null
+        },
+        "incident": null
+      }
+    ]
+  }
+}
