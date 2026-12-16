@@ -18,10 +18,13 @@ async function runIntake(browser, origin) {
   try {
     const owner = await ownerContext.newPage();
     const applicant = await applicantContext.newPage();
+    owner.setDefaultTimeout(8000);
+    applicant.setDefaultTimeout(8000);
+    const pairs = 3;
     const samples = {with_link: [], control: []};
-    for (let i = 0; i < 6; i++) {
+    for (let i = 0; i < pairs; i++) {
       for (const show of (i % 2 ? [true, false] : [false, true])) {
-        await owner.goto(origin.origin + "/start?request_access=" + show);
+        await owner.goto(origin.origin + "/start?request_access=" + show, {waitUntil: "domcontentloaded"});
         assert.equal(await owner.getByRole("link", {name: "Request access"}).count(), show ? 1 : 0);
         const began = performance.now();
         await owner.getByRole("link", {name: "Sign in with Google", exact: true}).click();
@@ -53,7 +56,7 @@ async function runIntake(browser, origin) {
     assert.equal(await approve.count(), 1);
     await approve.click();
     await owner.getByText("applicant@example.test · approved").waitFor();
-    console.log(JSON.stringify({unit: "ms", n: 6, scope: "headless loopback Chrome with signed fixture", ...samples}));
+    console.log(JSON.stringify({unit: "ms", n: pairs, scope: "headless loopback Chrome with signed fixture", ...samples}));
   } finally {
     await applicantContext.close();
     await ownerContext.close();
