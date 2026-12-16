@@ -10,14 +10,23 @@ from week2.landing import create_app
 TARGET = "https://protected-synthetic.a.run.app/"
 
 
-def test_signin_offers_google_authentication_and_intro_replay():
+@pytest.mark.parametrize("path", ["/", "/login"])
+def test_signin_offers_google_authentication_and_intro_replay(path):
     class Screen(HTMLParser):
         def handle_starttag(self, tag, attrs):
             elements.append((tag, dict(attrs)))
 
     elements = []
-    Screen().feed(TestClient(create_app(TARGET)).get("/login").text)
-    assert [attrs.get("href") for tag, attrs in elements if tag == "a"] == ["/signin", "/#build"]
+    client = TestClient(create_app(TARGET), follow_redirects=False)
+    response = client.get(path)
+    assert response.status_code == client.head(path).status_code == 200
+    assert response.content == client.get("/login").content
+    assert "Sign in with Google" in response.text and "Replay intro" in response.text
+    assert "/intro-assets/" not in response.text and "data-cra2-intro" not in response.text
+    assert "script-src" not in response.headers["content-security-policy"]
+    assert "Request access" not in response.text and "set-cookie" not in response.headers
+    Screen().feed(response.text)
+    assert [attrs.get("href") for tag, attrs in elements if tag == "a"] == ["/signin", "/intro#build"]
     assert [attrs.get("href") for tag, attrs in elements if tag == "link"] == ["/styles.css"]
     assert all(tag not in {"form", "input", "script", "iframe"} for tag, _ in elements)
 
@@ -38,9 +47,9 @@ def test_public_intro_and_fixed_signin_have_no_private_content():
     assert client.head("/").status_code == 200
 
 
-def test_homepage_enables_the_build_and_offers_a_direct_signin_screen():
+def test_optional_intro_enables_the_build_and_returns_to_signin():
     client = TestClient(create_app(TARGET))
-    page = client.get("/")
+    page = client.get("/intro")
     assert page.status_code == 200 and '<html lang="en" data-cra2-intro>' in page.text
     assert 'data-intro-skip href="/login"' in page.text and 'content="0;url=/login"' in page.text
     assert "script-src 'self'" in page.headers["content-security-policy"]
@@ -57,7 +66,7 @@ def test_homepage_enables_the_build_and_offers_a_direct_signin_screen():
 
 @pytest.mark.parametrize("window", ["incident", "remediation"])
 def test_intro_replays_match_the_offline_opsrecall_workloads(window):
-    page = TestClient(create_app(TARGET)).get("/").text
+    page = TestClient(create_app(TARGET)).get("/intro").text
     assert f'href="#ops-{window}"' in page
     scene = page.split(f'<section id="ops-{window}"', 1)[1].split("</section>", 1)[0]
     assert "OpsRecall" in scene and "Synthetic" in scene
