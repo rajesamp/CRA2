@@ -41,7 +41,7 @@ def create_app(target=None):
     @api.middleware("http")
     async def headers(request, call_next):
         response = await call_next(request)
-        intro = request.url.path == "/"
+        intro = request.url.path == "/intro"
         policy = "default-src 'none'; style-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
         if intro:
             policy += "; script-src 'self'; img-src data:"
@@ -54,7 +54,7 @@ def create_app(target=None):
                              "public, max-age=300" if request.url.path in {"/login", "/styles.css"} else "no-store"})
         return response
 
-    @api.api_route("/", methods=["GET", "HEAD"], response_class=HTMLResponse)
+    @api.api_route("/intro", methods=["GET", "HEAD"], response_class=HTMLResponse)
     def intro():
         return INTRO
 
@@ -64,6 +64,7 @@ def create_app(target=None):
             raise HTTPException(status_code=404)
         return FileResponse(TOUR / asset, media_type=PUBLIC_ASSETS[asset])
 
+    @api.api_route("/", methods=["GET", "HEAD"], response_class=HTMLResponse)
     @api.api_route("/login", methods=["GET", "HEAD"], response_class=HTMLResponse)
     def login():
         return PAGE

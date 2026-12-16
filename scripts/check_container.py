@@ -54,16 +54,19 @@ print(json.dumps({'health_status': 200, 'unsigned_identity_routes': results,
 """
 LANDING_HTTP = """import json, urllib.request, urllib.error
 base='http://127.0.0.1:8087'
-with urllib.request.urlopen(base+'/',timeout=2) as response:
+with urllib.request.urlopen(base+'/intro',timeout=2) as response:
     intro=response.read().decode()
     assert response.status==200 and 'data-cra2-intro' in intro and 'href="/login"' in intro
     assert 'Logged in users' not in intro and '@' not in intro
     assert 'set-cookie' not in response.headers
-with urllib.request.urlopen(base+'/login',timeout=2) as response:
-    page=response.read().decode()
-    assert response.status==200 and 'Sign in with Google' in page
-    assert 'Logged in users' not in page and '@' not in page
-    assert 'set-cookie' not in response.headers
+for path in ('/', '/login'):
+    with urllib.request.urlopen(base+path,timeout=2) as response:
+        page=response.read().decode()
+        assert response.status==200 and response.url==base+path and 'Sign in with Google' in page
+        assert 'href="/signin"' in page and 'href="/intro#build"' in page
+        assert '/intro-assets/' not in page and '<script' not in page
+        assert 'Logged in users' not in page and '@' not in page
+        assert 'set-cookie' not in response.headers
 class NoRedirect(urllib.request.HTTPRedirectHandler):
     def redirect_request(self,*args,**kwargs): return None
 try:
@@ -72,7 +75,7 @@ except urllib.error.HTTPError as response:
     assert response.code==303 and response.headers['Location']=='https://protected-synthetic.a.run.app/'
 else: raise AssertionError('Sign-in redirect missing')
 denied={}
-for path in ('/users','/config','/upload','/gradio_api/queue/join','/gradio_api/file=/app/data/team_settings.json'):
+for path in ('/users','/config','/upload','/request-access','/gradio_api/queue/join','/gradio_api/file=/app/data/team_settings.json'):
     try: urllib.request.urlopen(base+path,timeout=2)
     except urllib.error.HTTPError as response:
         assert response.code==404
