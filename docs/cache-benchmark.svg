@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="740" height="278" viewBox="0 0 740 278" role="img" aria-labelledby="title desc">
+  <title id="title">CRA2 local dependency query latency by cache condition</title>
+  <desc id="desc">Median latency in milliseconds across 30 requests per condition. Disabled 907, empty 905, warm 168, expired 907.</desc>
+  <rect x="0.5" y="0.5" width="739" height="277" rx="12" fill="#f8fafc" stroke="#cbd5e1"/>
+  <g font-family="system-ui, -apple-system, Segoe UI, sans-serif" fill="#10233d">
+    <text x="24" y="31" font-size="20" font-weight="700">Local dependency query latency</text>
+    <text x="24" y="53" font-size="14" fill="#43566b">Median request time (milliseconds) · 30 requests per condition</text>
+  </g>
+  <g stroke="#c4cfdb" text-anchor="middle" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="12.5" fill="#43566b">
+    <path d="M 162 71 V 224"/>
+    <text stroke="none" x="162" y="246">0</text>
+    <path d="M 284.5 71 V 224"/>
+    <text stroke="none" x="284.5" y="246">250</text>
+    <path d="M 407 71 V 224"/>
+    <text stroke="none" x="407" y="246">500</text>
+    <path d="M 529.5 71 V 224"/>
+    <text stroke="none" x="529.5" y="246">750</text>
+    <path d="M 652 71 V 224"/>
+    <text stroke="none" x="652" y="246">1,000</text>
+  </g>
+  <g font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="14" fill="#10233d">
+    <text x="24" y="94">Cache disabled</text>
+    <rect x="162" y="78" width="444.25" height="22" rx="3" fill="#4d6786"/>
+    <text x="616.25" y="94" font-weight="600">907 ms</text>
+    <text x="24" y="133">Cache empty</text>
+    <rect x="162" y="117" width="443.67" height="22" rx="3" fill="#4d6786"/>
+    <text x="615.67" y="133" font-weight="600">905 ms</text>
+    <text x="24" y="172">Cache warm</text>
+    <rect x="162" y="156" width="82.27" height="22" rx="3" fill="#087f73"/>
+    <text x="254.27" y="172" font-weight="600">168 ms</text>
+    <text x="24" y="211">Cache expired</text>
+    <rect x="162" y="195" width="444.28" height="22" rx="3" fill="#4d6786"/>
+    <text x="616.28" y="211" font-weight="600">907 ms</text>
+  </g>
+</svg>

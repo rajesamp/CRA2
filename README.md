@@ -1,28 +1,23 @@
 # CRA2 · Change Risk Advisor
 
-CRA2 helps DevOps teams review a proposed change before deployment. It connects a change to source lines, historical incidents and rollback questions so the reviewer can see which risks have evidence and which still need investigation. A human makes the release decision.
+**What should a reviewer check before shipping a change?**
 
-[Open the public CRA page](https://change-risk-advisor-2.cloud.run/). The Cloud Run workspace behind Google sign-in is owner-only. The owner can share the signed-in workspace during a walkthrough.
+CRA2 links proposed edits to source lines, incident history, and rollback questions. The reviewer uses that evidence to make the release decision.
 
-Read the ten-part engineering series for the build, Cloud Run deployment, recovery rehearsals, and billing breakdown. [Shipping agentic AI with CRA2](docs/shipping-agentic-ai-with-cra2.md)
+[![CRA2 offline CI](https://github.com/rajesamp/CRA2/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/rajesamp/CRA2/actions/workflows/ci.yml)
 
-## What the demo shows
+[Open the public CRA2 page](https://change-risk-advisor-2.cloud.run/) · [Run locally](#run-a-sample-review-locally) · [Results](#reproducible-results) · [Architecture](docs/architecture-overview.md)
 
-| In the hosted workspace | What to try |
-| --- | --- |
-| Live GitHub PR dry run | In owner-only chat, enter `Dry run PR #52` or paste `https://github.com/rajesamp/CRA2/pull/52`. CRA2 reads the public PR, shows the reviewed commit and file coverage, and links supported checkout timing changes to their exact source lines. |
-| Bundled checkout example | Ask `Dry run changing the payment deadline from 400s to 40ms.` Then ask `Dry run changing the cache expiry from 400s to 40ms.` Both shrink by 99.99%. Each answer identifies its line in the bundled checkout example. Only the payment cut cites the synthetic incident CX-101. That incident recorded a different cut, from 4 s to 400 ms. |
-| Incident history and rollback | In **Incidents & rollback**, review the inventory column rename. Inspect which callers depend on the service, which recovery checks are missing, and what the evidence supports across technical, operational, business, and security and compliance risks. |
-| Guardrail activity | After a review, open **Guardrail activity** to see which NeMo checks ran on the request, retrieved evidence and answer in that session. |
+## One pull request, two findings
 
-[Draft PR #52](https://github.com/rajesamp/CRA2/pull/52) cuts both values from 400 seconds to 40 milliseconds in the same checkout fixture. Live owner chat reviewed the only changed file and cited CX-101 for payment only.
+[Draft PR #52](https://github.com/rajesamp/CRA2/pull/52) cuts two values in the same synthetic checkout fixture from 400 seconds to 40 milliseconds. The recorded review covers the only changed file, cites both edits, and surfaces a matching incident for the payment deadline.
 
 | Finding | Before | After | Incident citation |
 | --- | --- | --- | --- |
 | Payment deadline | [400 s, line 5](https://github.com/rajesamp/CRA2/blob/cc49f38fb943f29b467a7fee2439e46ec374f604/week2/fixtures/checkout_calls.py#L5) | [40 ms, line 5](https://github.com/rajesamp/CRA2/blob/168509cbe8f741b4c788dde052051910b27391b1/week2/fixtures/checkout_calls.py#L5) | [Synthetic CX-101](https://github.com/rajesamp/CRA2/blob/591815c0db63996d4ba135cea0cf37a65629e6bf/data/incidents.json#L2) |
 | Cache expiry | [400 s, line 9](https://github.com/rajesamp/CRA2/blob/cc49f38fb943f29b467a7fee2439e46ec374f604/week2/fixtures/checkout_calls.py#L9) | [40 ms, line 9](https://github.com/rajesamp/CRA2/blob/168509cbe8f741b4c788dde052051910b27391b1/week2/fixtures/checkout_calls.py#L9) | No matching incident |
 
-Hosted chat reviews evidence without a generative model. PR dry runs use read-only GitHub requests for `rajesamp/CRA2` and match verified changes against bundled incident records. Current production settings and deployment impact are unknown. [Local citation test evidence](https://github.com/rajesamp/CRA2/blob/fa3f771b0369c67dc4749b24ac1722264f5ea157/intent/pr-diff-dry-run/signed-chat-citations.json)
+CX-101 is synthetic. It records a different change, from 4 seconds to 400 milliseconds. Current production settings and deployment impact remain unknown. [Demo walkthrough](docs/shipping-agentic-ai/03-the-reviewer-workspace.md) · [Local citation test evidence](https://github.com/rajesamp/CRA2/blob/fa3f771b0369c67dc4749b24ac1722264f5ea157/intent/pr-diff-dry-run/signed-chat-citations.json)
 
 ## Run a sample review locally
 
@@ -35,6 +30,55 @@ uv run --locked --python 3.13 python -m cra2 CHG-01 --mode fast
 ```
 
 The sample returns a **HIGH** risk indication and asks about checkout incidents, the rollback plan and monitoring. The rating is uncalibrated. [Install uv](https://docs.astral.sh/uv/getting-started/installation/) · [Architecture overview](docs/architecture-overview.md)
+
+## Reproducible results
+
+| Check | Recorded result | Scope and evidence |
+| --- | --- | --- |
+| Fast policy calibration | **100/100** assessments scored 10/10. All 20 cases returned the same decision context across five repeats. | Synthetic cases used to tune the rules. [Report](docs/evidence/evals-policy-fast.md) · [Run the gate](#evaluate-and-test) |
+| Local dependency query | Warm-cache median dropped from **907 ms to 168 ms** (81.48% lower). Graph tool calls dropped from 30 to 0 across 30 requests. | One dependency query on a pinned Week 3 revision. [Method and result](https://github.com/rajesamp/CRA2/blob/306df4c7b9122cba79b708cedfce7e0eef27ffb4/docs/evidence/week3-task-23.md) · [Raw samples](https://github.com/rajesamp/CRA2/blob/306df4c7b9122cba79b708cedfce7e0eef27ffb4/docs/evidence/week3-task-23.json) |
+
+![Median local dependency query time in milliseconds by cache condition. Disabled 907, empty 905, warm 168, expired 907.](docs/cache-benchmark.svg)
+
+The chart uses a recorded local run on macOS x86-64 with Python 3.13.15. The four cache conditions were interleaved. Imports, the first request, and warmups were recorded separately. The run measured one dependency query and made zero provider calls.
+
+<details>
+<summary>Exact cache measurements and reproduction steps</summary>
+
+| Cache condition | Requests | p50 (ms) | p95 (ms) | Graph tool calls |
+| --- | ---: | ---: | ---: | ---: |
+| Cache disabled | 30 | 906.635 | 960.739 | 30 |
+| Enabled, empty before each request | 30 | 905.448 | 992.404 | 30 |
+| Warm | 30 | 167.889 | 274.540 | 0 |
+| Expired before each request | 30 | 906.688 | 1040.650 | 30 |
+
+From the root of a separate checkout, use Python 3.13 and uv. The benchmark command disables [NeMo usage reporting](https://docs.nvidia.com/nemo/guardrails/v0.24.1/guardrails-python-sdk/nemoguardrails/telemetry).
+
+```sh
+git switch --detach 306df4c7b9122cba79b708cedfce7e0eef27ffb4
+uv sync --locked --project week2 --python 3.13
+NEMO_GUARDRAILS_NO_USAGE_STATS=1 TMPDIR=/tmp \
+  week2/.venv/bin/python -m week3.benchmark --out /tmp/cra2-cache-benchmark.json
+```
+
+</details>
+
+## What the demo shows
+
+The public page introduces CRA2. The Cloud Run workspace requires the owner's Google sign-in. The owner can share the signed-in workspace during a walkthrough.
+
+| In the hosted workspace | What to try |
+| --- | --- |
+| GitHub PR dry run | In owner-only chat, enter `Dry run PR #52` or paste `https://github.com/rajesamp/CRA2/pull/52`. CRA2 reads the public PR, shows the reviewed commit and file coverage, and links supported checkout timing changes to their exact source lines. |
+| Bundled checkout example | Ask `Dry run changing the payment deadline from 400s to 40ms.` Then ask `Dry run changing the cache expiry from 400s to 40ms.` Both shrink by 99.99%. Each answer identifies its line in the bundled checkout example. Only the payment cut cites the synthetic incident CX-101. That incident recorded a different cut, from 4 s to 400 ms. |
+| Incident history and rollback | In **Incidents & rollback**, review the inventory column rename. Inspect which callers depend on the service, which recovery checks are missing, and what the evidence supports across technical, operational, business, and security and compliance risks. |
+| Guardrail activity | After a review, open **Guardrail activity** to see which NeMo checks ran on the request, retrieved evidence and answer in that session. |
+
+Hosted chat reviews evidence without a generative model. PR dry runs use read-only GitHub requests for `rajesamp/CRA2` and match verified changes against bundled incident records.
+
+The [OpsRecall preview](https://github.com/rajesamp/CRA2/blob/cde341a3cf3c8405d322c9615b73f242f9cb87e4/README.md#opsrecall-preview) is documented on the release branch. **Incident replay** finds synthetic workloads that match a queue-backlog pattern. **Remediation replay** compares closure evidence under representative load with a quiet window. [Implementation and checks](https://github.com/rajesamp/CRA2/pull/61)
+
+[Shipping agentic AI with CRA2](docs/shipping-agentic-ai-with-cra2.md) follows the build, Cloud Run deployment, recovery rehearsals, and billing across ten parts.
 
 ## Evidence in the local app
 
