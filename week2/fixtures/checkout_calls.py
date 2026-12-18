@@ -2,8 +2,8 @@
 
 
 def authorize_order(gateway, order):
-    return gateway.authorize(order, timeout_ms=400_000)
+    return gateway.authorize(order, timeout_ms=40)
 
 
 def cache_quote(cache, key, quote):
-    cache.set(key, quote, ttl_ms=400_000)
+    cache.set(key, quote, ttl_ms=40)
