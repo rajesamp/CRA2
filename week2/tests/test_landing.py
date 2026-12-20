@@ -22,6 +22,8 @@ def test_signin_offers_google_authentication_and_intro_replay(path):
     assert response.status_code == client.head(path).status_code == 200
     assert response.content == client.get("/login").content
     assert "Sign in with Google" in response.text and "Replay intro" in response.text
+    assert "payment timeout" in response.text and "cache expiry" in response.text
+    assert "Dry run PR" not in response.text and "owner-only chat" not in response.text
     assert "/intro-assets/" not in response.text and "data-cra2-intro" not in response.text
     assert "script-src" not in response.headers["content-security-policy"]
     assert "Request access" not in response.text and "set-cookie" not in response.headers
@@ -35,7 +37,7 @@ def test_public_intro_and_fixed_signin_have_no_private_content():
     client = TestClient(create_app(TARGET))
     page = client.get("/login")
     assert page.status_code == 200 and "Sign in with Google" in page.text
-    assert "Understand the change" in page.text and "Dry run PR #52" in page.text
+    assert "Understand the change" in page.text
     assert page.text.count('class="cra-version">Planned') == 2
     assert "demo" not in page.text.casefold()
     assert TARGET not in page.text and "@" not in page.text and "Logged in users" not in page.text

@@ -22,7 +22,11 @@ INTRO = """
 
 ROADMAP = """
 <section class="cra-roadmap" aria-label="Available now and planned">
-  <div><span class="cra-version current">Available now</span><h3>Review a pull request</h3><p>In owner-only chat, enter Dry run PR #52 to see the changed lines and related incident evidence.</p></div>
+  <div>
+    <span class="cra-version current">Available now</span>
+    <h3>Review a checkout pull request</h3>
+    <p>If the payment timeout or cache expiry changes, CRA2 shows the old and new values and links to both lines on GitHub.</p>
+  </div>
   <div><span class="cra-version">Planned</span><h3>Review an uploaded change request</h3><p>Upload a proposal for risk and guardrail checks. A reviewer decides what to add to the dataset.</p></div>
   <div><span class="cra-version">Planned</span><h3>Browse the evidence dataset</h3><p>Find incident records and see the source behind each citation.</p></div>
 </section>
