@@ -134,6 +134,7 @@ def test_combined_cut_in_chat_after_all_three_rails(recording, tmp_path, monkeyp
     payment, cache = answer.split("**Cache expiry**")
     assert "4 s to 400 ms" in payment and "CX-101" in payment and "CX-101" not in cache
     for block, line in ((payment, 5), (cache, 9)):
+        assert "400,000 ms → 40 ms" in block
         assert "99.99% shorter" in block
         for revision in (record["head"], record["merge_base"]):
             assert f"/blob/{revision}/week2/fixtures/checkout_calls.py#L{line}" in block
