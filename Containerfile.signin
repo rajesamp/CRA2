@@ -27,7 +27,8 @@ RUN uv sync --frozen --only-group signin --project week2 --python /usr/bin/pytho
 FROM os
 WORKDIR /app
 COPY --from=dependencies /app/week2/.venv /app/week2/.venv
-COPY week2/__init__.py week2/landing.py week2/welcome.py week2/_release.json ./week2/
+COPY week2/__init__.py week2/landing.py week2/welcome.py ./week2/
+COPY --chmod=0444 week2/_release.json ./week2/_release.json
 COPY week2/signin ./week2/signin
 COPY week2/tour ./week2/tour
 ENV PORT=8080 PYTHONDONTWRITEBYTECODE=1 PYTHONNOUSERSITE=1
