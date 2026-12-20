@@ -58,7 +58,7 @@ def identity(root, source, source_at):
                        lock_sha256=file_hash(root / "evaluation/uv.lock"), evaluator_revision=source)
     return {"schema_version": 1, **label, "source_at": timestamp(source_at), "components": COMPONENTS.copy(),
             "dataset_inputs": files, "runtime_sha256": runtime_digest(root),
-            "recipe_sha256": {name: file_hash(root / name) for name in ("Containerfile", ".dockerignore")},
+            "recipe_sha256": {name: file_hash(root / name) for name in ("Containerfile", ".dockerignore", "Containerfile.signin")},
             "evaluation": evaluations}
 
 
@@ -271,7 +271,8 @@ def operator_record(args):
     if args.publication:
         try:
             require(args.key is not None, "trusted public key required")
-            result["build"] = verified_build(record, args.publication, args.key)
+            result["build"] = verified_build(record, args.publication, args.key,
+                                             signin_only=getattr(args, "signin_only", False))
         except invalid as error:
             result["build"] = failure(error, "published image")
     try:
@@ -295,6 +296,7 @@ def main():
             sub.add_argument("--identity", required=True, type=Path)
             sub.add_argument("--observations", type=Path)
             sub.add_argument("--publication", type=Path)
+            sub.add_argument("--signin-only", action="store_true", help="Verify only a signed public sign-in image")
             sub.add_argument("--key", type=Path)
         if name == "hosted":
             sub.add_argument("--head", required=True)

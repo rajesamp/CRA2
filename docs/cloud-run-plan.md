@@ -316,6 +316,37 @@ binding. Treat any irreversible audit-retention lock as its own explicit action.
 
 The image and release record retain build, source and dataset identifiers for operators. The workspace and public intro omit those identifiers. The [dated inventory](evidence/releases/2026-11-23-inventory.json) records the observed V1 deployment, a green C3 draft and the C4 candidate. Each entry keeps the date and scope of its original evidence.
 
+### Public sign-in image
+
+The public service runs `week2.landing`. It needs only the sign-in and intro files
+and the `signin` dependency group. Build it independently of the protected service.
+The build checks the Alpine root filesystem digest and release signature before
+extracting it. The isolated runtime contains no workspace, encoder or incident dataset.
+The release label identifies the source snapshot for operators.
+
+From a clean checkout, with a new evidence directory outside the repository and
+the pinned scanner tools installed, run the following commands.
+
+```sh
+candidate=$(git rev-parse HEAD)
+evidence_dir=$(mktemp -d)
+python3 -m scripts.signin_image --source "$candidate" --context "$evidence_dir/context" --out "$evidence_dir/identity.json"
+podman build --platform linux/amd64 -f "$evidence_dir/context/Containerfile.signin" -t localhost/cra2:signin "$evidence_dir/context"
+python3 -m scripts.check_container localhost/cra2:signin --signin-only --identity "$evidence_dir/identity.json" --out "$evidence_dir/container.json"
+image_id=$(python3 -c 'import json, sys; print(json.load(open(sys.argv[1]))["image_id"])' "$evidence_dir/container.json")
+podman save --format oci-archive --output "$evidence_dir/signin.oci" "$image_id"
+python3 scripts/scan_container.py --signin-only --archive "$evidence_dir/signin.oci" --container-report "$evidence_dir/container.json" \
+  --tools "$CRA2_SECURITY_TOOLS" --db-cache "$evidence_dir/grype-db" --out "$evidence_dir/scan"
+```
+
+Require the hosted `signin-image-evidence` check, application tests and a passing
+scan of the actual image. Sign the manifest and provenance for `Containerfile.signin`.
+Use `--signin-only` on the release record command below. Stage with zero traffic,
+check both sign-in URLs, the tour and the fixed redirect, then verify access settings
+and serving digests after promotion. Restore the previous public revision on any
+regression. The protected service still requires its own `image-evidence` check.
+Never use a public image or public scan result to release the protected service.
+
 ### Reproduce a candidate locally
 
 Use a clean checkout at the intended commit, Python 3.13, the approved encoder archive, Node with Playwright and Chrome, and an existing local Podman connection. Place outputs outside the checkout. The prepare command takes files from the named Git commit, calculates full source and dataset identities, and copies only the reviewed model archive into the build cache. The container build verifies the archive, its extracted files and the resulting index against the packaged sources. It also compares the application bytes in the image with the exported source fingerprint before writing the display label.

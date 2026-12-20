@@ -98,11 +98,31 @@ print(json.dumps({'records_examined':46,'unknowns_preserved':True,'reported_bloc
 """
 
 
+def verify_http(command, arguments, ready_probe, http_probe):
+    container = command(["run", "-d", "--network", "none", "-e", "PORT=8087", *arguments]).stdout.strip()
+    try:
+        deadline = time.monotonic() + 60
+        while True:
+            ready = command(["exec", container, PYTHON, "-c", ready_probe], check=False)
+            if ready.returncode == 0:
+                break
+            if ready.returncode != 75 or time.monotonic() >= deadline:
+                logs = command(["logs", container], check=False)
+                raise RuntimeError("Container startup failed:\n" + ready.stderr + logs.stdout + logs.stderr)
+            time.sleep(.5)
+        # Assertions run once after readiness; failures cannot masquerade as startup retries.
+        return json.loads(command(["exec", container, PYTHON, "-c", http_probe]).stdout)
+    finally:
+        command(["stop", "--time", "5", container], check=False)
+        command(["rm", container])
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("image")
     parser.add_argument("--connection", help="Optional Podman connection; does not change its default")
     parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--signin-only", action="store_true", help="Check the isolated public image")
     parser.add_argument("--identity", type=Path, help="Expected release identity from the clean Podman context")
     args = parser.parse_args()
     prefix = ["podman"] + (["--connection", args.connection] if args.connection else [])
@@ -119,6 +139,19 @@ def main():
     report = {"image_id": image, "os": info["Os"], "architecture": info["Architecture"],
               "user": info["Config"]["User"]}
     assert (report["os"], report["architecture"], report["user"]) == ("linux", "amd64", "65532:65532")
+    if args.signin_only:
+        from scripts.signin_image import check_files
+        if not args.identity:
+            parser.error("--signin-only requires --identity")
+        report.update(check_files(command, image, info["Config"]["Entrypoint"], json.loads(args.identity.read_bytes())))
+        report["public_intro"] = verify_http(
+            command, ["-e", "CRA2_APP_URL=https://protected-synthetic.a.run.app/", image],
+            READY.replace("/config", "/healthz"), LANDING_HTTP,
+        )
+        args.out.parent.mkdir(parents=True, exist_ok=True)
+        args.out.write_text(json.dumps(report, indent=2) + "\n")
+        print("Verified public sign-in files, isolation and redirect", image)
+        return
     probe = ("import json,sys; from week3.acceptance import run; r=run(); "
              "print(json.dumps(r)); sys.exit(0 if r['passed']==r['total'] else 1)")
     report["offline_six_intents"] = json.loads(command([
@@ -137,32 +170,14 @@ def main():
             raise ValueError("Container release identity mismatch")
         report["release_label"] = label
 
-    def verify_http(arguments, ready_probe, http_probe):
-        container = command(["run", "-d", "--network", "none", "-e", "PORT=8087", *arguments]).stdout.strip()
-        try:
-            deadline = time.monotonic() + 60
-            while True:
-                ready = command(["exec", container, PYTHON, "-c", ready_probe], check=False)
-                if ready.returncode == 0:
-                    break
-                if ready.returncode != 75 or time.monotonic() >= deadline:
-                    logs = command(["logs", container], check=False)
-                    raise RuntimeError("Container startup failed:\n" + ready.stderr + logs.stdout + logs.stderr)
-                time.sleep(.5)
-            # Assertions run once after readiness; failures cannot masquerade as startup retries.
-            return json.loads(command(["exec", container, PYTHON, "-c", http_probe]).stdout)
-        finally:
-            command(["stop", "--time", "5", container], check=False)
-            command(["rm", container])
-
-    report["http"] = verify_http([image], READY, HTTP)
-    report["cloud_entrypoint"] = verify_http([
+    report["http"] = verify_http(command, [image], READY, HTTP)
+    report["cloud_entrypoint"] = verify_http(command, [
         "-e", "K_SERVICE=synthetic-service", "-e", "CRA2_OWNER_EMAIL=owner@example.test",
         "-e", "CRA2_IAP_AUDIENCE=/projects/123456789/locations/test-region/services/test-service",
         "-e", "CRA2_STATE_BUCKET=state-synthetic", "-e", "CRA2_AUDIT_BUCKET=audit-synthetic",
         "--entrypoint", PYTHON, image, "-m", "week2.cloud_app",
     ], READY.replace("/config", "/healthz"), CLOUD_HTTP)
-    report["public_intro"] = verify_http([
+    report["public_intro"] = verify_http(command, [
         "-e", "CRA2_APP_URL=https://protected-synthetic.a.run.app/",
         "--entrypoint", PYTHON, image, "-m", "week2.landing",
     ], READY.replace("/config", "/healthz"), LANDING_HTTP)

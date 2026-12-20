@@ -556,6 +556,10 @@ dependencies = [
 dev = [
     { name = "pytest" },
 ]
+signin = [
+    { name = "fastapi" },
+    { name = "uvicorn" },
+]
 
 [package.metadata]
 requires-dist = [
@@ -578,6 +582,10 @@ requires-dist = [
 
 [package.metadata.requires-dev]
 dev = [{ name = "pytest", specifier = ">=8,<10" }]
+signin = [
+    { name = "fastapi", specifier = ">=0.143,<1" },
+    { name = "uvicorn", specifier = ">=0.54,<1" },
+]
 
 [[package]]
 name = "cryptography"

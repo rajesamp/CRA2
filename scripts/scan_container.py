@@ -12,6 +12,7 @@ import tempfile
 
 LOCK = Path(__file__).with_name("supply-chain-tools.json")
 REQUIRED = {"gradio", "fastembed", "nemoguardrails", "pyjwt"}
+SIGNIN_REQUIRED = {"fastapi", "uvicorn", "starlette", "pydantic", "pydantic-core", "h11"}
 BLOCKING = {"High", "Critical", "Unknown"}
 SEVERITIES = BLOCKING | {"Negligible", "Low", "Medium"}
 
@@ -41,7 +42,7 @@ def scan_findings(scan):
     return findings
 
 
-def validate_evidence(sbom, scan, expected_image):
+def validate_evidence(sbom, scan, expected_image, *, signin_only=False):
     """Validate collection independently of the scanner's process exit code."""
     try:
         expected_image = image_id(expected_image)
@@ -63,7 +64,10 @@ def validate_evidence(sbom, scan, expected_image):
         if len(ids) != len(artifacts) or not all(ids):
             raise ValueError("Invalid SBOM package identifiers")
         names = {item["name"].lower().replace("_", "-") for item in artifacts if item["type"] == "python"}
-        if not REQUIRED <= names:
+        if signin_only:
+            if not SIGNIN_REQUIRED <= names or names & (REQUIRED | {"orjson"}):
+                raise ValueError("Unexpected public sign-in package inventory")
+        elif not REQUIRED <= names:
             raise ValueError("SBOM is missing required application packages")
         config = scan["descriptor"]["configuration"]
         for field in ("only-fixed", "only-notfixed", "exclude", "ignore-wontfix"):
@@ -103,6 +107,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--archive", type=Path, required=True)
     parser.add_argument("--container-report", type=Path, required=True)
+    parser.add_argument("--signin-only", action="store_true", help="Require the isolated public image inventory")
     parser.add_argument("--tools", type=Path, required=True)
     parser.add_argument("--db-cache", type=Path, required=True)
     parser.add_argument("--out", type=Path, required=True)
@@ -131,8 +136,11 @@ def main():
         run("syft", ["oci-archive:" + str(args.archive.resolve()), "-o", "syft-json"], sbom_path)
         code = run("grype", ["sbom:" + str(sbom_path.resolve()), "-o", "json", "--fail-on", "high"],
                    scan_path, (0, 2))
+        container = json.loads(args.container_report.read_text())
+        if args.signin_only != (container.get("component") == "public-signin"):
+            raise ValueError("Container and scan target differ")
         summary = validate_evidence(json.loads(sbom_path.read_text()), json.loads(scan_path.read_text()),
-                                    json.loads(args.container_report.read_text())["image_id"])
+                                    container["image_id"], signin_only=args.signin_only)
         # Metadata only; no vulnerable Django code is downloaded or executed.
         canary = temp / "site-packages" / "Django-1.2.dist-info"
         canary.mkdir(parents=True)
