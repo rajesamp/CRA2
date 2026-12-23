@@ -235,6 +235,14 @@ and WebSocket application routes require the verified owner identity. The cloud
 entrypoint uses durable preferences and audit adapters and awaits live proof of
 IAM, retention and restart behavior.
 
+During an existing chat cooldown for sensitive or adversarial input, a signed-in
+browser navigating to `GET /` receives an HTML page with HTTP 541, a CRA2-specific
+status. The page and `Retry-After` header show the seconds left when it loads.
+Retrying does not extend the wait. This response requires a top-level document
+navigation with Fetch Metadata headers and HTML accepted. Chat, streams, health
+checks and public sign-in keep their existing response formats. The cloud
+cooldown is local to the running process.
+
 Cloud Run's writable filesystem is ephemeral. The container's `/tmp` SQLite
 paths support build/smoke verification only; neither single-instance settings nor
 session affinity prove durable memory or audit retention. The model and synthetic
