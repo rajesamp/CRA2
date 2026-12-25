@@ -4,7 +4,7 @@ from collections import deque
 import time
 
 from anyio import to_thread
-import orjson
+import meteorjson
 from starlette.responses import StreamingResponse
 
 from week2.capacity import Busy
@@ -175,7 +175,7 @@ class CapacityStreams:
                             yield b'data: {"msg":"heartbeat"}\n\n'
                             continue
                         self.in_delivery[session] = msg
-                    yield b"data: " + orjson.dumps(msg.model_dump(), default=str) + b"\n\n"
+                    yield b"data: " + meteorjson.dumps(msg.model_dump(), default=str) + b"\n\n"
                     self.in_delivery.pop(session, None)
                     if msg.msg == "process_completed" and msg.event_id:
                         pending = queue.pending_event_ids_session.get(session, set())

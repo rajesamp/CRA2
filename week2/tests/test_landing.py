@@ -6,6 +6,7 @@ from fastapi.testclient import TestClient
 
 from week2 import ops_recall
 from week2.landing import create_app
+from week2.tests.welcome_copy import assert_review_copy
 
 TARGET = "https://protected-synthetic.a.run.app/"
 
@@ -22,6 +23,7 @@ def test_signin_offers_google_authentication_and_intro_replay(path):
     assert response.status_code == client.head(path).status_code == 200
     assert response.content == client.get("/login").content
     assert "Sign in with Google" in response.text and "Replay intro" in response.text
+    assert_review_copy(response.text)
     assert "/intro-assets/" not in response.text and "data-cra2-intro" not in response.text
     assert "script-src" not in response.headers["content-security-policy"]
     assert "Request access" not in response.text and "set-cookie" not in response.headers
@@ -31,11 +33,22 @@ def test_signin_offers_google_authentication_and_intro_replay(path):
     assert all(tag not in {"form", "input", "script", "iframe"} for tag, _ in elements)
 
 
+def test_overview_allows_rephrasing_but_rejects_walkthroughs():
+    copy = "Compare payment deadline and cache expiration changes on GitHub."
+    assert_review_copy(copy)
+    for example in (
+        "Try PR #816", "Pull request <b>#27</b>", "Dry-run PR", "Owner-only chat",
+        '<a href="https://github.com/rajesamp/CRA2/pull/901">Try this change</a>',
+    ):
+        with pytest.raises(AssertionError, match="example PRs"):
+            assert_review_copy(f"<p>{copy}</p><p>{example}</p>")
+
+
 def test_public_intro_and_fixed_signin_have_no_private_content():
     client = TestClient(create_app(TARGET))
     page = client.get("/login")
     assert page.status_code == 200 and "Sign in with Google" in page.text
-    assert "Understand the change" in page.text and "Dry run PR #52" in page.text
+    assert "Understand the change" in page.text
     assert page.text.count('class="cra-version">Planned') == 2
     assert "demo" not in page.text.casefold()
     assert TARGET not in page.text and "@" not in page.text and "Logged in users" not in page.text

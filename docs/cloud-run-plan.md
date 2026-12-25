@@ -178,8 +178,14 @@ the walkthrough below. Share the verified URL privately with the owner.
    entrypoint. Set the Cloud Run container command and arguments explicitly to
    run `week2.cloud_app`; test those same arguments in CI. Repeat six offline
    workflows, the IAP route checks and the SBOM/scan with its detection control.
-   The pinned Wolfi candidate passed locally and the committed recipe passed
-   [hosted verification](https://github.com/rajesamp/CRA2/actions/runs/43996182031).
+   The protected image uses separate digest-pinned Red Hat Hummingbird Python
+   3.13 builder and runtime images. Verify both with the pinned Cosign tool
+   before the build. The [public keys and fingerprints](../scripts/keys/README.md)
+   authenticate the release signatures and the signed Red Hat log entries.
+   Retain both verification outputs with the image scan. The runtime variant
+   includes SQLite and omits the pip installer wheel. Use the same locked uv
+   dependencies and network-disabled smoke checks on every base refresh.
+   The earlier Wolfi build has its own [hosted verification](https://github.com/rajesamp/CRA2/actions/runs/43996182031).
 3. **Prepare the runtime configuration.** Supply durable, access-scoped memory
    and audit adapters and bound telemetry retention. Verify writes survive a
    restart, authorized state is visible across two instances in a test, and
@@ -234,6 +240,14 @@ audit buckets. Only content-free `GET /healthz` bypasses authentication. HTTP
 and WebSocket application routes require the verified owner identity. The cloud
 entrypoint uses durable preferences and audit adapters and awaits live proof of
 IAM, retention and restart behavior.
+
+During an existing chat cooldown for sensitive or adversarial input, a signed-in
+browser navigating to `GET /` receives an HTML page with HTTP 541, a CRA2-specific
+status. The page and `Retry-After` header show the seconds left when it loads.
+Retrying does not extend the wait. This response requires a top-level document
+navigation with Fetch Metadata headers and HTML accepted. Chat, streams, health
+checks and public sign-in keep their existing response formats. The cloud
+cooldown is local to the running process.
 
 Cloud Run's writable filesystem is ephemeral. The container's `/tmp` SQLite
 paths support build/smoke verification only; neither single-instance settings nor

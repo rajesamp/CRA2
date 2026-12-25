@@ -13,6 +13,24 @@ from week2.presence import Presence, principal_from_request
 from week2.session_boundary import SessionBoundary, session_key
 from week2.tests.test_cloud_storage import ObjectFixture, SERVICE
 from week2.tests.test_iap import identity, token, AUDIENCE, OWNER
+from week2.tests.welcome_copy import assert_review_copy
+
+
+def welcome_markup(config):
+    """Read the mounted Welcome tab, excluding commands in other tabs."""
+    components = {item["id"]: item for item in config["components"]}
+
+    def walk(node):
+        yield node
+        for child in node.get("children", []):
+            yield from walk(child)
+
+    welcome, = (node for node in walk(config["layout"])
+                if components.get(node["id"], {}).get("props", {}).get("id") == "welcome")
+    return "\n".join(
+        components[node["id"]]["props"]["value"] for node in walk(welcome)
+        if components[node["id"]]["type"] in {"html", "markdown"}
+    )
 
 
 def test_welcome_example_passes_the_actual_admission_and_local_review(tmp_path):
@@ -103,6 +121,7 @@ def test_real_mount_separates_two_invited_users_even_with_identical_browser_sess
             assert config.status_code == 200
             assert OWNER not in config.text and "member@example.test" not in config.text
             assert config.headers["cache-control"] == "private, no-store"
+            assert_review_copy(welcome_markup(config.json()))
         assert client.get("/", headers=headers(token(identity, email="outsider@example.test"))).status_code == 403
 
         def call(signed, name, data, session="reused-session"):
