@@ -1,0 +1,31 @@
+{
+  "python": "3.13.15",
+  "surface": "signed local Chrome",
+  "anonymous_http": 401,
+  "uninvited_http": 403,
+  "pr_47": {
+    "intake": "public GitHub",
+    "head": "591815c0db63996d4ba135cea0cf37a65629e6bf",
+    "published_code_links": [
+      {
+        "label": "week2/fixtures/checkout_calls.py:5",
+        "href": "https://github.com/rajesamp/CRA2/blob/591815c0db63996d4ba135cea0cf37a65629e6bf/week2/fixtures/checkout_calls.py#L5"
+      },
+      {
+        "label": "week2/fixtures/checkout_calls.py:9",
+        "href": "https://github.com/rajesamp/CRA2/blob/591815c0db63996d4ba135cea0cf37a65629e6bf/week2/fixtures/checkout_calls.py#L9"
+      }
+    ],
+    "incident_citations": 0
+  },
+  "combined_cuts": {
+    "intake": "simulated GitHub API, unpublished local Git commits",
+    "verified_old_and_new_lines": {
+      "payment deadline": 5,
+      "cache expiry": 9
+    },
+    "verified_code_links": 4,
+    "payment_incident": "https://github.com/rajesamp/CRA2/blob/591815c0db63996d4ba135cea0cf37a65629e6bf/data/incidents.json#L2",
+    "cache_incident": null
+  }
+}

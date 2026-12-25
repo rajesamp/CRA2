@@ -59,6 +59,14 @@ CRA2_ENV_FILE=.env uv run --project week1 python -m week1.app
 **Groq assessment** sends your question, the retrieved passages, and configured
 policy facts to Groq. **Local evidence only** makes no network request at all.
 
+## OpsRecall preview
+
+Open the separate **OpsRecall** workspace tab to replay a synthetic
+queue-backlog incident and see which other teams' workloads match the same
+pattern. Switch from **Incident replay** to **Remediation replay** to compare a
+verified fix with a quiet window that cannot prove closure. The preview does
+not connect to GKE, run a model, or contact teams.
+
 ## What you can ask
 
 | You ask | You get |

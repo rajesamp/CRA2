@@ -1,7 +1,7 @@
 {
   "version": 1,
   "messages": {
-    "out_of_scope": "That's outside CRA2's scope \u2014 CRA2 assesses software-change risk. See [how CRA2 works](https://github.com/rajesamp/CRA2/blob/main/docs/architecture-overview.md).",
+    "out_of_scope": "That's outside CRA2's scope \u2014 CRA2 assesses software-change risk. Ask **What is CRA2?** for an overview, or read the [CRA2 README](https://github.com/rajesamp/CRA2#readme).",
     "help": "CRA2 reviews proposed changes using historical incidents, postmortems, and runbooks. Ask for dataset titles, counts, or incident fields, or describe one exact catalog service and the planned change. Current operational state and persistent preferences are not available in this demo.",
     "input_length": "Please enter a change description of 1–4,000 characters.",
     "control_characters": "Please remove control characters from the request.",

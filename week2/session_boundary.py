@@ -18,6 +18,7 @@ from starlette.responses import JSONResponse
 
 from week2.capacity import Busy, CapacityUnavailable, ExistingReview, QueuedReview, REVIEW_GROUP, WAIT_SECONDS, work_budget
 from week2.capacity_streams import CapacityStreams
+from week2.cooldown_page import cooldown_page, is_workspace_navigation
 from week2.iap import Principal
 
 SESSION = re.compile(r"[A-Za-z0-9_-]{1,128}\Z")
@@ -31,15 +32,16 @@ def session_key(principal, browser_session):
 
 
 class SessionBoundary:
-    def __init__(self, app, demo, presence, capacity=None):
+    def __init__(self, app, demo, presence, capacity=None, *, cooldown_gate=None):
         self.app, self.demo, self.presence = app, demo, presence
         self.capacity = capacity
+        self.cooldown_gate = cooldown_gate
         self.streams = CapacityStreams(demo, capacity) if capacity is not None else None
         self.draining = set()
         if capacity is not None:
             heavy = {"submit_review", "retry_review", "choose_review", "ui_response", "recovery"}
             helpers = {"publish", "publish_1", "publish_2", "apply_draft_receipt",
-                       "apply_recovery_receipt", "unnamed", "unnamed_1",
+                       "apply_recovery_receipt", "opsrecall_replay", "unnamed", "unnamed_1",
                        "_pop_last_user_message", "reset_trace", "undo_trace", "show_identity",
                        "show_identity_1", "clear_activity", "langsmith_view", "langsmith_view_1",
                        "langsmith_view_2", "cooldown", "cooldown_1", "lambda",
@@ -57,6 +59,11 @@ class SessionBoundary:
         principal = scope.get("state", {}).get("cra2_principal")
         if not isinstance(principal, Principal):
             return await self.reject(scope, receive, send, 401)
+        if self.cooldown_gate is not None and is_workspace_navigation(scope):
+            seconds, reason = await to_thread.run_sync(self.cooldown_gate.remaining, principal.key)
+            # A failed cooldown lookup can report "unavailable" with a fallback wait.
+            if seconds > 0 and reason in {"adversarial", "sensitive"}:
+                return await cooldown_page(seconds)(scope, receive, send)
         path, method = scope["path"].rstrip("/"), scope["method"]
         api_path = path.removeprefix("/gradio_api")
         review = None

@@ -19,23 +19,51 @@ async function main() {
     page.setDefaultTimeout(15000);
     await page.goto(origin, {waitUntil: "domcontentloaded"});
     if (operation === "release") {
-      const label = page.locator("#cra2-release");
-      await label.waitFor({state: "visible"});
-      console.log(JSON.stringify({text: (await label.innerText()).trim()}));
+      const pages = ["Welcome", "Change Risk Advisor", "Incidents & rollback", "Guardrail activity", "LangSmith"];
+      for (const name of pages) {
+        const tab = page.getByRole("tab", {name, exact: true});
+        await tab.click();
+        const body = await page.locator("body").innerText();
+        if (await page.locator("#cra2-release").count()
+            || config.canaries.some(value => body.includes(value))) {
+          throw new Error(`Release identifiers are exposed on ${name}`);
+        }
+      }
+      console.log(JSON.stringify({pages, release_identifiers_visible: false}));
       return;
     }
     if (operation === "intro") {
+      const intro = await page.content();
+      const introLabels = await page.locator("#cra2-release").count();
+      await page.locator("header a[data-intro-skip]").click();
+      await page.waitForURL(new URL("/login", origin).href);
       await page.getByRole("link", {name: /Sign in with Google/}).waitFor();
-      const html = await page.content();
-      console.log(JSON.stringify({private_content: config.canaries.some(value => html.includes(value)),
-        protected_label: await page.locator("#cra2-release").count()}));
+      const login = await page.content();
+      await page.getByRole("link", {name: "Replay intro", exact: true}).click();
+      await page.locator("#overview.is-building").waitFor();
+      await page.locator("header a[data-intro-skip]").click();
+      await page.waitForURL(new URL("/login", origin).href);
+      console.log(JSON.stringify({private_content: config.canaries.some(value => intro.includes(value) || login.includes(value)),
+        protected_label: introLabels + await page.locator("#cra2-release").count()}));
       return;
     }
-    const chat = operation === "chat";
+    const chat = operation === "chat" || operation === "workspace_chat";
     await page.getByRole("tab", {name: chat ? "Change Risk Advisor" : "Incidents & rollback", exact: true}).click();
     const textbox = page.getByPlaceholder("Type a message...");
     if (chat) {
       await textbox.fill(input.message);
+      if (operation === "workspace_chat") {
+        await textbox.press("Enter");
+        const reply = page.locator("#agent-chat [data-testid=bot] .message-content");
+        await reply.waitFor({state: "visible", timeout: 45000});
+        const result = {text: await reply.innerText()};
+        if (config.readLinks) {
+          result.links = await reply.locator("a").evaluateAll(nodes =>
+            nodes.map(node => ({label: node.textContent.trim(), href: node.href})));
+        }
+        console.log(JSON.stringify(result));
+        return;
+      }
     } else {
       for (const [field, label] of Object.entries({
         service: "Service", change_type: "Change type", compatibility: "Previous version compatibility",
