@@ -29,22 +29,9 @@ jobs:
         run: |
           mkdir -p "$RUNNER_TEMP/container-evidence"
           python scripts/install_supply_chain_tools.py --dest "$RUNNER_TEMP/security-tools" > "$RUNNER_TEMP/container-evidence/tool-install.json"
-      - name: Verify pinned Wolfi base signature
+      - name: Verify pinned Red Hat builder and runtime signatures
         run: |
-          python - <<'PY'
-          import os, pathlib, re, subprocess
-          root = pathlib.Path(os.environ['RUNNER_TEMP'])
-          recipe = pathlib.Path('Containerfile').read_text()
-          images = re.findall(r'^FROM (cgr\.dev/chainguard/wolfi-base@sha256:[a-f0-9]{64}) AS os$', recipe, re.M)
-          if len(images) != 1:
-              raise SystemExit('Expected one pinned Wolfi base used by the builder and runtime')
-          identity = 'https://github.com/chainguard-images/images/.github/workflows/release.yaml@refs/heads/main'
-          with (root / 'container-evidence' / 'wolfi-base-signature.json').open('w') as output:
-              subprocess.run([str(root / 'security-tools' / 'cosign'), 'verify',
-                  '--certificate-identity', identity,
-                  '--certificate-oidc-issuer', 'https://token.actions.githubusercontent.com',
-                  images[0]], stdout=output, check=True)
-          PY
+          python scripts/verify_workspace_bases.py --tools "$RUNNER_TEMP/security-tools" --out "$RUNNER_TEMP/container-evidence"
       - name: Fetch the reviewed encoder build input
         env:
           CRA2_MODEL_ARCHIVE_URL: ${{ vars.CRA2_MODEL_ARCHIVE_URL }}

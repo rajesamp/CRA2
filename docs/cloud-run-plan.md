@@ -178,8 +178,14 @@ the walkthrough below. Share the verified URL privately with the owner.
    entrypoint. Set the Cloud Run container command and arguments explicitly to
    run `week2.cloud_app`; test those same arguments in CI. Repeat six offline
    workflows, the IAP route checks and the SBOM/scan with its detection control.
-   The pinned Wolfi candidate passed locally and the committed recipe passed
-   [hosted verification](https://github.com/rajesamp/CRA2/actions/runs/43996182031).
+   The protected image uses separate digest-pinned Red Hat Hummingbird Python
+   3.13 builder and runtime images. Verify both with the pinned Cosign tool
+   before the build. The [public keys and fingerprints](../scripts/keys/README.md)
+   authenticate the release signatures and the signed Red Hat log entries.
+   Retain both verification outputs with the image scan. The runtime variant
+   includes SQLite and omits the pip installer wheel. Use the same locked uv
+   dependencies and network-disabled smoke checks on every base refresh.
+   The earlier Wolfi build has its own [hosted verification](https://github.com/rajesamp/CRA2/actions/runs/43996182031).
 3. **Prepare the runtime configuration.** Supply durable, access-scoped memory
    and audit adapters and bound telemetry retention. Verify writes survive a
    restart, authorized state is visible across two instances in a test, and
