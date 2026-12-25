@@ -27,6 +27,30 @@ def test_valid_complete_clean_report_passes():
     assert result["status"] == "passed" and result["packages_examined"] == 4
 
 
+def signin_reports():
+    sbom, scan = reports()
+    sbom["artifacts"] = [
+        dict(id=str(i), name=name, version="test", type="python")
+        for i, name in enumerate(("fastapi", "uvicorn", "starlette", "pydantic", "pydantic_core", "h11"))
+    ]
+    return sbom, scan
+
+
+def test_public_and_workspace_scan_requirements_are_distinct():
+    sbom, scan = signin_reports()
+    assert validate_evidence(sbom, scan, IMAGE, signin_only=True)["status"] == "passed"
+    with pytest.raises(ValueError):
+        validate_evidence(sbom, scan, IMAGE)
+    for extra in ("gradio", "orjson"):
+        mixed = deepcopy(sbom)
+        mixed["artifacts"].append(dict(id=extra, name=extra, version="test", type="python"))
+        with pytest.raises(ValueError):
+            validate_evidence(mixed, scan, IMAGE, signin_only=True)
+    sbom["artifacts"].pop()
+    with pytest.raises(ValueError):
+        validate_evidence(sbom, scan, IMAGE, signin_only=True)
+
+
 @pytest.mark.parametrize("mutation", ["empty", "missing-package", "wrong-image", "invalid-db", "stale-db", "filtered", "missing-matches"])
 def test_collection_failures_are_errors_not_clean_results(mutation):
     sbom, scan = reports()
@@ -41,10 +65,11 @@ def test_collection_failures_are_errors_not_clean_results(mutation):
 
 
 @pytest.mark.parametrize("severity", ["High", "Critical", "Unknown"])
-def test_high_or_unrated_findings_block_release(severity):
-    sbom, scan = reports()
+@pytest.mark.parametrize("signin_only", [False, True])
+def test_high_or_unrated_findings_block_release(severity, signin_only):
+    sbom, scan = signin_reports() if signin_only else reports()
     scan["matches"] = [{"artifact": deepcopy(sbom["artifacts"][0]),
                         "vulnerability": {"id": "synthetic-vulnerability", "severity": severity,
                                           "fix": {"versions": [], "state": "not-fixed"}}}]
-    result = validate_evidence(sbom, scan, IMAGE)
+    result = validate_evidence(sbom, scan, IMAGE, signin_only=signin_only)
     assert result["status"] == "blocked" and len(result["blocking_findings"]) == 1

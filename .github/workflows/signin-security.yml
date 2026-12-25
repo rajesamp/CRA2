@@ -1,0 +1,67 @@
+name: signin-security
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  signin-image-evidence:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@b4ffde65f46336ab88eb53be808477a3936bae11 # v4.1.1
+      - uses: actions/setup-python@0a5c61591373683505ea898e09a3ea4f39ef2b9c # v5.0.0
+        with:
+          python-version: "3.13"
+      - name: Install checksum-pinned tools and verify publisher signatures
+        run: |
+          mkdir -p "$RUNNER_TEMP/container-evidence"
+          python scripts/install_supply_chain_tools.py --dest "$RUNNER_TEMP/security-tools" > "$RUNNER_TEMP/container-evidence/tool-install.json"
+      - name: Verify the pinned signature verifier base
+        run: |
+          python - <<'PY'
+          import os, pathlib, re, subprocess
+          root = pathlib.Path(os.environ['RUNNER_TEMP'])
+          recipe = pathlib.Path('Containerfile.signin').read_text()
+          images = re.findall(r'^FROM (cgr\.dev/chainguard/wolfi-base@sha256:[a-f0-9]{64}) AS verifier$', recipe, re.M)
+          if len(images) != 1:
+              raise SystemExit('Expected one pinned Wolfi signature verification stage')
+          identity = 'https://github.com/chainguard-images/images/.github/workflows/release.yaml@refs/heads/main'
+          with (root / 'container-evidence' / 'wolfi-base-signature.json').open('w') as output:
+              subprocess.run([str(root / 'security-tools' / 'cosign'), 'verify',
+                  '--certificate-identity', identity,
+                  '--certificate-oidc-issuer', 'https://token.actions.githubusercontent.com',
+                  images[0]], stdout=output, check=True)
+          PY
+      - name: Build and verify the public sign-in image offline
+        run: |
+          python -m scripts.signin_image --source "$GITHUB_SHA" --context "$RUNNER_TEMP/build-context" \
+            --out "$RUNNER_TEMP/container-evidence/identity.json"
+          podman build --platform linux/amd64 -f "$RUNNER_TEMP/build-context/Containerfile.signin" \
+            -t localhost/cra2:signin "$RUNNER_TEMP/build-context"
+          python -m scripts.check_container localhost/cra2:signin --signin-only \
+            --identity "$RUNNER_TEMP/container-evidence/identity.json" --out "$RUNNER_TEMP/container-evidence/container.json"
+          image_id=$(python -c 'import json,os; print(json.load(open(os.environ["RUNNER_TEMP"]+"/container-evidence/container.json"))["image_id"])')
+          podman save --format oci-archive --output "$RUNNER_TEMP/cra2.oci" "$image_id"
+      - name: Inventory packages, scan vulnerabilities and prove detection
+        run: |
+          python scripts/scan_container.py --signin-only --archive "$RUNNER_TEMP/cra2.oci" \
+            --container-report "$RUNNER_TEMP/container-evidence/container.json" \
+            --tools "$RUNNER_TEMP/security-tools" --db-cache "$RUNNER_TEMP/grype-db" \
+            --out "$RUNNER_TEMP/container-evidence/scan"
+      - name: Preserve scan evidence including failures
+        if: ${{ always() }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: signin-security-evidence
+          path: ${{ runner.temp }}/container-evidence/
+          if-no-files-found: error
+          retention-days: 14
+
+# This workflow neither publishes nor deploys. A passing scan alone is not
+# release authorization: output signing/provenance and deployment gates remain.

@@ -1,0 +1,37 @@
+# Prepare with python -m scripts.signin_image. Only the public HTTP service ships.
+FROM ghcr.io/astral-sh/uv:0.12.16@sha256:6ac5600728c2219355bfd63b3d5e127e42d5ed27b7448b950d8a3573189fa250 AS uv
+FROM cgr.dev/chainguard/wolfi-base@sha256:2c12da5496e21e99003b3db3b9246f025e53d533c4df334205391260f1e8f85b AS verifier
+USER 0
+RUN apk add --no-cache gpg=2.4.9-r13 gpgv=2.4.9-r13
+WORKDIR /verify
+COPY alpine-minirootfs-3.23.8-x86_64.tar.gz* ncopa.asc ./
+RUN set -eu; \
+    file=alpine-minirootfs-3.23.8-x86_64.tar.gz; \
+    echo "56e2810205c17a5dff78cdd7b2c2af4ccdef16f18d765d5bb0f527438b136676  $file" | sha256sum -c -; \
+    gpg --batch --dearmor < ncopa.asc > ncopa.gpg; \
+    gpgv --keyring /verify/ncopa.gpg --status-fd 1 "$file.asc" "$file" > status; \
+    grep -F '[GNUPG:] VALIDSIG 0482D84022F52DF1C4E7CD43293ACD0907D9495A ' status; \
+    mkdir /rootfs; tar -xzf "$file" -C /rootfs
+
+FROM scratch AS os
+COPY --from=verifier /rootfs/ /
+RUN apk --no-cache upgrade && apk --no-cache add python3=3.12.16-r0
+
+FROM os AS dependencies
+COPY --from=uv /uv /usr/local/bin/uv
+WORKDIR /app
+COPY week2/pyproject.toml week2/uv.lock ./week2/
+ENV UV_PYTHON_DOWNLOADS=never UV_NO_BUILD=1 UV_LINK_MODE=copy
+RUN uv sync --frozen --only-group signin --project week2 --python /usr/bin/python3
+
+FROM os
+WORKDIR /app
+COPY --from=dependencies /app/week2/.venv /app/week2/.venv
+COPY week2/__init__.py week2/landing.py week2/welcome.py ./week2/
+COPY --chmod=0444 week2/_release.json ./week2/_release.json
+COPY week2/signin ./week2/signin
+COPY week2/tour ./week2/tour
+ENV PORT=8080 PYTHONDONTWRITEBYTECODE=1 PYTHONNOUSERSITE=1
+USER 65532:65532
+EXPOSE 8080
+ENTRYPOINT ["/app/week2/.venv/bin/python", "-m", "week2.landing"]

@@ -26,7 +26,7 @@ def verify_signature(key, payload, signature):
         raise VerificationError("invalid release signature") from None
 
 
-def verified_build(identity, directory, key):
+def verified_build(identity, directory, key, *, signin_only=False):
     """Read the exported registry evidence. Never contact the registry or use a signing key."""
     from scripts.scan_container import validate_evidence
     info = read(directory / "publication.json")
@@ -48,7 +48,14 @@ def verified_build(identity, directory, key):
             and container.get("image_id","").removeprefix("sha256:") == config[7:]
             and container.get("release_label") == label, "tested config, platform or label mismatch")
     scan = read(directory / "summary.json")
-    measured = validate_evidence(read(directory / "sbom.json"), read(directory / "scan.json"), config)
+    require(signin_only == (container.get("component") == "public-signin"), "wrong image component")
+    if signin_only:
+        runtime = platform["config"]
+        require(runtime["Entrypoint"] == ["/app/week2/.venv/bin/python", "-m", "week2.landing"]
+                and runtime["User"] == "65532:65532" and container["public_intro"]["fixed_signin_redirect"],
+                "invalid public sign-in runtime")
+    measured = validate_evidence(read(directory / "sbom.json"), read(directory / "scan.json"), config,
+                                 signin_only=signin_only)
     require(measured["status"] == "passed" and all(scan.get(k) == v for k,v in measured.items())
             and scan["scanner_exit_code"] == 0 and scan["detection_control"]["status"] == "passed"
             and scan["detection_control"]["blocking_matches"] > 0, "scan or detection control failed")
@@ -74,7 +81,13 @@ def verified_build(identity, directory, key):
     repo = "git+https://github.com/rajesamp/CRA2"
     sources = [dep["digest"].get("gitCommit") for dep in materials if dep.get("uri") == repo]
     require(sources == [identity["source"]], "signed source mismatch")
-    return {"result":"verified", "scope":"linux/amd64 image, scan, signature and provenance",
+    if signin_only:
+        params = statement["predicate"]["buildDefinition"]["externalParameters"]
+        require(params["recipe"] == "Containerfile.signin"
+                and params["recipeSha256"] == identity["recipe_sha256"]["Containerfile.signin"],
+                "wrong sign-in build recipe")
+    scope = "public sign-in only, " if signin_only else ""
+    return {"result":"verified", "scope":scope + "linux/amd64 image, scan, signature and provenance",
             "at":info["at"], "manifest":manifest, "config":config, "source":identity["source"],
             "bundle":identity["bundle"], "scan_sha256":file_hash(directory / "summary.json"),
             "key_sha256":file_hash(key), "provenance_sha256":sha256(statement_bytes).hexdigest()}
