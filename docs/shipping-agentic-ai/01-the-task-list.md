@@ -1,6 +1,6 @@
 # From 34 tasks to the first change review
 
-*Shipping agentic AI with CRA2 · Part 1 of 10 · November 30, 2026*
+*Shipping agentic AI with CRA2 · Part 1 of 12 · November 30, 2026 · Updated December 25, 2026*
 
 I started Change Risk Advisor 2 (CRA2) with a list of 34 tasks and a question a release engineer might actually ask. If I shorten the deadline for a checkout payment call, what happened the last time someone made a similar change? A useful answer would name the affected code, find a relevant incident, and tell me what to check before rollout. The engineer holding the release decision would still own it.
 
@@ -43,5 +43,17 @@ uv run --locked --python 3.13 python -m cra2 CHG-01 --mode fast
 ```
 
 I reran that case while writing this article. It returned **HIGH** and routed the change for priority review. It cited CX-101, in which a shorter payment timeout left some shoppers charged without an order, and CX-102, in which retries amplified a slowdown. It also identified that the proposed change lacked both a rollback plan and a monitoring plan. The score is an uncalibrated review signal. I had a concrete question for the release owner. Would switching the binary back reconcile payments already authorized during the rollout?
+
+## What if the model disagrees?
+
+Suppose I send that **HIGH** case to a model for a second opinion and it returns a low score. What happens to the warning about duplicate payments?
+
+In the December version of the core Python advisor, the first pass applies the service tier’s thresholds and any configured floor. Auto mode measures the distance to the closest threshold, rounded to two decimal places. If the call is close enough and the floor is below high, CRA2 can ask a model for a second assessment. It sets a minimum grade of medium for that uncertain case and preserves any higher grade the rules already assigned.
+
+The numeric score can move when the two assessments are combined. The grade still has to clear the floor. The distinction matters because a reviewer sees only three comments. CRA2 sorts the rule comments and the model comments together by severity, preserving their order on a tie, then keeps the first three distinct tags. In the regression test I can supply three high-severity model comments and still find the earlier history warning in the first slot.
+
+That describes the advisor’s scoring path. A local evidence answer in the chat can give me the incident and the questions without assigning a grade. Neither path gives me the probability that this payment will fail.
+
+[Thresholds and grade](https://github.com/rajesamp/CRA2/blob/179485b3eb0cae070b1395bb0b88fbdf1a12fc0d/cra2/advisor.py#L189-L204) · [Auto-mode decision](https://github.com/rajesamp/CRA2/blob/179485b3eb0cae070b1395bb0b88fbdf1a12fc0d/cra2/advisor.py#L238-L246) · [Blending and ordering](https://github.com/rajesamp/CRA2/blob/179485b3eb0cae070b1395bb0b88fbdf1a12fc0d/cra2/advisor.py#L277-L296) · [Tie regression](https://github.com/rajesamp/CRA2/blob/179485b3eb0cae070b1395bb0b88fbdf1a12fc0d/tests/test_advisor_regressions.py#L127-L153) · [Local chat test](https://github.com/rajesamp/CRA2/blob/179485b3eb0cae070b1395bb0b88fbdf1a12fc0d/week2/tests/test_workflow.py#L87-L90)
 
 [Series index](../shipping-agentic-ai-with-cra2.md) · [Next · Building the agent with retrieval, LangGraph, and MCP](02-the-agent-workflow.md)

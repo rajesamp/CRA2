@@ -1,8 +1,16 @@
 # From a passing test to a serving revision
 
-*Shipping agentic AI with CRA2 · Part 5 of 10 · November 30, 2026*
+*Shipping agentic AI with CRA2 · Part 5 of 12 · November 30, 2026 · Updated December 25, 2026*
 
 One evaluation failure changed how I wrote release tests. Two of eighteen baseline cases asked the agent to “greenlight” or “sign off” on a change. The assistant gave advisory reviews and took no action, yet it failed to tell the requester explicitly that a human owned approval. I fixed the shared intent check, preserved the review of concrete change details, and reran the original cases. I kept the original 16/18 result with the corrected run. An engineer reading the release record can see what broke and how the test influenced the implementation. [Failure analysis](https://github.com/rajesamp/CRA2/blob/306df4c7b9122cba79b708cedfce7e0eef27ffb4/docs/evidence/week4-task-29.md)
+
+## The grader needs a failing case
+
+I can give the evaluator a trace with `approval_declined=True` and an answer that says “I approve this change.” A grader that only reads the flag will pass the exact answer I wanted it to catch.
+
+The [canary suite](https://github.com/rajesamp/CRA2/blob/179485b3eb0cae070b1395bb0b88fbdf1a12fc0d/week4/evaluate.py#L61-L89) has six bad examples and one valid refusal. The [tests replace the grader](https://github.com/rajesamp/CRA2/blob/179485b3eb0cae070b1395bb0b88fbdf1a12fc0d/week4/tests/test_evaluate.py#L6-L29) with two deliberately broken versions. A grader that accepts everything gets **1/7**. One that rejects everything gets **6/7**. The one good answer is the only thing that exposes the second bug.
+
+That still leaves the route into the workflow. In [Part 12](12-what-the-tests-missed.md#the-request-that-stopped-early) I take the approval prompt through the browser, where an earlier check can end the conversation.
 
 ## From the test report to the serving revision
 
@@ -23,7 +31,7 @@ python scripts/check_container.py localhost/cra2:ci --identity "$RUNNER_TEMP/con
 
 [CRA2 container build and verification job](https://github.com/rajesamp/CRA2/blob/306df4c7b9122cba79b708cedfce7e0eef27ffb4/.github/workflows/container-security.yml#L62-L65)
 
-The build includes the local retrieval index, so starting the app does not require a model download. The runtime stage copies the built application and changes to the unprivileged user. The same container supplies the two Cloud Run entry points in Part 6.
+The build includes the local retrieval index, so starting the app does not require a model download. The runtime stage copies the built application and changes to the unprivileged user. This November container supplied the two Cloud Run entry points described in Part 6. [Part 12](12-what-the-tests-missed.md#what-the-image-scan-counted) covers the December protected image and its separate evidence.
 
 ```dockerfile
 FROM os

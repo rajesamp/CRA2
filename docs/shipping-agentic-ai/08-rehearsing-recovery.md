@@ -1,6 +1,6 @@
 # Rehearsing ADK, triage, and Cardstack
 
-*Shipping agentic AI with CRA2 · Part 8 of 10 · November 30, 2026*
+*Shipping agentic AI with CRA2 · Part 8 of 12 · November 30, 2026*
 
 I kept three recovery paths for systems that were absent from the production Cloud Run service inventory. A review of their deployment files could tell me what they expected. To learn whether I could actually recover them without the legacy connectors, I had to exercise their identities, routes, and storage.
 

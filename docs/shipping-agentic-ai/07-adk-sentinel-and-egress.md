@@ -1,6 +1,6 @@
 # Giving ADK a private path to Sentinel
 
-*Shipping agentic AI with CRA2 · Part 7 of 10 · November 30, 2026*
+*Shipping agentic AI with CRA2 · Part 7 of 12 · November 30, 2026*
 
 Publishing a URL solved the inbound path. The effective production policy, `run.allowedVPCEgress`, allowed only `all-traffic` for VPC egress. The live CRA2 revisions used **Direct VPC egress** through a regional subnet in `us-west1`. The subnet's routes, firewall rules, and NAT configuration then determined which outbound destinations were reachable. A request arriving at a public HTTP endpoint says very little about whether that service can call GitHub or reach a private Google API. [Direct VPC egress](https://docs.cloud.google.com/run/docs/configuring/vpc-direct-vpc) · [Cloud Run egress policy](https://docs.cloud.google.com/vpc/docs/configure-serverless-vpc-access)
 
