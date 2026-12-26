@@ -1,6 +1,6 @@
 # The VMs behind a serverless deployment
 
-*Shipping agentic AI with CRA2 · Part 9 of 10 · November 30, 2026*
+*Shipping agentic AI with CRA2 · Part 9 of 12 · November 30, 2026*
 
 The production web services used Direct VPC egress, yet Cloud Billing showed Compute Engine CPU and memory under the label `serverless-vpc-access`. Filtering by its two values identified `agent-connector` and `sentinel-egress`, both in `us-central1`. Google bills connector instances as VMs, and those managed VMs are hidden from the ordinary VM inventory. Scaling a Cloud Run service to zero does nothing to retire an independently provisioned connector. The production network address translation (NAT) gateway served CRA2's separate `us-west1` subnet, so I left it in place. [Serverless VPC Access pricing and labels](https://cloud.google.com/vpc/pricing)
 

@@ -1,6 +1,6 @@
 # What the $10 budget actually measured
 
-*Shipping agentic AI with CRA2 · Part 10 of 10 · November 30, 2026*
+*Shipping agentic AI with CRA2 · Part 10 of 12 · November 30, 2026*
 
 I set **$10 per month** as the production project target. On the morning of November 30, the project's posted November subtotal was **$10.27**. The following figures are one billing snapshot. The connector rows are included in the production subtotal.
 
@@ -43,4 +43,4 @@ To reconcile an idle cost, I started in the all-services project report for the 
 
 For me, shipping CRA2 came down to two questions I could answer with records. *Why did the advisor cite that incident?* PR #52 has a payment-line citation and an intentionally empty cache finding. *What is still running after rollback?* The release has a serving revision, the connector has a resource state, and the bill has a usage period. Following each question all the way to its source let me put a useful agent in front of a reviewer and say exactly what I still owed them operationally.
 
-[Series index](../shipping-agentic-ai-with-cra2.md) · [Previous · The VMs behind a serverless deployment](09-connectors-and-vms.md)
+[Series index](../shipping-agentic-ai-with-cra2.md) · [Previous · The VMs behind a serverless deployment](09-connectors-and-vms.md) · [Next · Why the one-second queue had to wait](11-opsrecall.md)

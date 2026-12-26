@@ -1,10 +1,12 @@
 # A public Cloud Run URL and a protected workspace
 
-*Shipping agentic AI with CRA2 · Part 6 of 10 · November 30, 2026*
+*Shipping agentic AI with CRA2 · Part 6 of 12 · November 30, 2026 · Updated December 25, 2026*
 
 I mapped the Google-managed custom URL `change-risk-advisor-2.cloud.run` to the public `change-risk-advisor` service in `us-west1`. Readers can see the product and its examples there. The sign-in link leads to a separate Cloud Run service, `cra2-owner-demo`, protected by Identity-Aware Proxy (IAP). Cloud Run supplied the memorable hostname under its own domain. The deployment required no domain purchase or separate load balancer for that address. [Open CRA2](https://change-risk-advisor-2.cloud.run/) · [Cloud Run custom URLs](https://docs.cloud.google.com/run/docs/custom-urls)
 
-![The public URL returns the intro. Sign-in redirects the browser to the owner service, where IAP authenticates the visitor before the workspace responds.](diagrams/06-cloud-run-custom-url.svg)
+The diagram records the November route. In the December source, the root serves sign-in and the intro has its own page.
+
+![In November the public URL returned the intro. Sign-in redirects the browser to the owner service, where IAP authenticates the visitor before the workspace responds.](diagrams/06-cloud-run-custom-url.svg)
 
 <details>
 <summary>Mermaid source</summary>
@@ -74,5 +76,25 @@ curl -sSI https://change-risk-advisor-2.cloud.run/signin
 ```
 
 In production I capped the public service and the owner service at one instance each. The public service allowed 80 concurrent requests per instance. The protected workspace allowed four. Those settings control how much work each service admits under load. They also make a burst visible to a user waiting for a free slot. They cover neither background infrastructure nor charges from a downstream service. The public URL, the signed-in session, and the billing report therefore needed separate checks.
+
+## The same user in two tabs
+
+In the December walkthrough I signed in and opened the workspace again in a fresh tab. The new chat and Guardrail activity were empty. That exercised two sessions under one account. Testing a different verified identity required a separate fixture.
+
+The [IAP verifier](https://github.com/rajesamp/CRA2/blob/179485b3eb0cae070b1395bb0b88fbdf1a12fc0d/week2/iap.py#L128-L155) checks the signed claims and who may enter. Gradio also sends a session identifier supplied by the browser. The [session boundary](https://github.com/rajesamp/CRA2/blob/179485b3eb0cae070b1395bb0b88fbdf1a12fc0d/week2/session_boundary.py#L28-L31) combines that identifier with the verified principal and applies the scoped value to [heartbeat and queue requests](https://github.com/rajesamp/CRA2/blob/179485b3eb0cae070b1395bb0b88fbdf1a12fc0d/week2/session_boundary.py#L82-L95). The [identity test](https://github.com/rajesamp/CRA2/blob/179485b3eb0cae070b1395bb0b88fbdf1a12fc0d/week2/tests/test_iap.py#L76-L84) expects 401 for invalid claims and 403 for a valid identity outside the allowlist.
+
+The December [public routes](https://github.com/rajesamp/CRA2/blob/179485b3eb0cae070b1395bb0b88fbdf1a12fc0d/week2/landing.py#L57-L78) map both `/` and `/login` to sign-in. **Replay intro** opens `/intro#build`. The agent cursors follow a [scripted timeline](https://github.com/rajesamp/CRA2/blob/179485b3eb0cae070b1395bb0b88fbdf1a12fc0d/week2/tour/build.js#L229-L244). The [tour controller](https://github.com/rajesamp/CRA2/blob/179485b3eb0cae070b1395bb0b88fbdf1a12fc0d/week2/tour/tour.js#L4-L30) handles returning visitors and reduced motion. The public page and protected workspace can ship separately. Reading the protected release source alone cannot identify the public bundle a visitor received.
+
+## What should a retry return?
+
+| Where the request stopped | Result in the December tests |
+|---|---|
+| A signed-in browser navigates to the workspace root during an existing sensitive or adversarial pause | CRA2’s custom HTTP 541 page shows the remaining wait. Refreshing leaves the original expiry intact. |
+| A fetch, prefetch or API call arrives during that pause | The navigation middleware leaves the normal response path in place. |
+| The optional local queue is full | A caller over its own quota gets 429. A different caller facing a full queue gets 503. |
+
+The [navigation tests](https://github.com/rajesamp/CRA2/blob/179485b3eb0cae070b1395bb0b88fbdf1a12fc0d/week2/tests/test_cloud_app.py#L124-L161) exercise the nonstandard 541 response. A monitoring system that groups every 5xx together can count it as an outage. The [queue test](https://github.com/rajesamp/CRA2/blob/179485b3eb0cae070b1395bb0b88fbdf1a12fc0d/week2/tests/test_capacity.py#L53-L72) uses one worker and two waiting positions. The [cloud factory](https://github.com/rajesamp/CRA2/blob/179485b3eb0cae070b1395bb0b88fbdf1a12fc0d/week2/cloud_app.py#L63-L92) needs an explicit local capacity path to enable that ledger. The service’s concurrency setting alone tells me nothing about whether that test policy ran.
+
+There’s another delivery contract in the repository. The Slack adapter acknowledges a command before slow work starts. A [duplicate delivery test](https://github.com/rajesamp/CRA2/blob/f109b67b1517ba007d80c5ee285a438265d54f2e/week2/tests/test_slack.py#L115-L125) sends the command twice and leaves one job queued. The [adapter](https://github.com/rajesamp/CRA2/blob/f109b67b1517ba007d80c5ee285a438265d54f2e/week2/slack.py#L119-L138) remembers accepted IDs for ten minutes in memory and sends busy messages outside its lock. A restart loses that protection. Slack also [denies preference writes](https://github.com/rajesamp/CRA2/blob/f109b67b1517ba007d80c5ee285a438265d54f2e/week2/slack_engine.py#L15-L23). This is a separate adapter test, outside the browser walkthrough.
 
 [Series index](../shipping-agentic-ai-with-cra2.md) · [Previous · From a passing test to a serving revision](05-releasing-the-agent.md) · [Next · Giving ADK a private path to Sentinel](07-adk-sentinel-and-egress.md)
